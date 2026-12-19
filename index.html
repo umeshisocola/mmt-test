@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Music Make Together — 4部屋クラウド作曲スタジオ</title>
+  <title>Music Make Together — DAW Edition</title>
   <style>
     :root {
       --bg: #0e1017;
@@ -18,6 +18,7 @@
       --melody: #22d3ee;
       --bass: #f59e0b;
       --green: #10b981;
+      --purple: #a855f7;
       --radius: 10px;
       --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     }
@@ -33,28 +34,28 @@
       padding-bottom: 40px;
     }
 
-    .app { max-width: 1200px; margin: 0 auto; padding: 16px; }
+    .app { max-width: 1240px; margin: 0 auto; padding: 14px 16px; }
 
     .header {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 12px; padding: 14px 18px; background: var(--surface);
+      gap: 12px; padding: 12px 16px; background: var(--surface);
       border: 1px solid var(--border); border-radius: var(--radius);
-      box-shadow: var(--shadow); margin-bottom: 12px;
+      box-shadow: var(--shadow); margin-bottom: 10px;
     }
 
-    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 11px; flex-wrap: wrap; }
     .logo {
       width: 36px; height: 36px; border-radius: 9px;
       background: linear-gradient(135deg, var(--accent), var(--melody));
       display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff; flex-shrink: 0;
     }
-    .brand h1 { font-size: 1.06rem; font-weight: 700; letter-spacing: -0.01em; }
-    .brand-sub { font-size: 0.74rem; color: var(--muted); }
+    .brand h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); }
 
     .status-pill {
       display: inline-flex; align-items: center; gap: 6px;
       background: var(--surface-2); border: 1px solid var(--border);
-      padding: 5px 10px; border-radius: 999px; font-size: 0.75rem; color: var(--text);
+      padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; color: var(--text);
     }
     .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--bass); }
     .dot-live.cloud { background: var(--green); box-shadow: 0 0 8px var(--green); }
@@ -65,19 +66,12 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    @media (max-width: 720px) {
-      .rooms-bar { grid-template-columns: repeat(2, 1fr); }
-    }
+    @media (max-width: 720px) { .rooms-bar { grid-template-columns: repeat(2, 1fr); } }
     .room-card {
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      cursor: pointer;
-      text-align: left;
+      padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); cursor: pointer; text-align: left;
       transition: all 0.15s ease;
     }
     .room-card:hover { border-color: #4f5878; background: var(--surface-2); }
@@ -86,68 +80,95 @@
       background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(34, 211, 238, 0.10));
       box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.35);
     }
-    .room-card-title { font-size: 0.88rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
-    .room-card-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
-    .room-badge {
-      font-size: 0.66rem; padding: 1px 6px; border-radius: 999px;
-      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
-    }
+    .room-card-title { font-size: 0.86rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .room-card-sub { font-size: 0.71rem; color: var(--muted); margin-top: 2px; }
+    .room-badge { font-size: 0.65rem; padding: 1px 6px; border-radius: 999px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
     .room-card.active .room-badge { background: var(--accent); border-color: var(--accent); color: #fff; }
 
     button, select, input[type="text"], input[type="number"] {
-      font-family: inherit; font-size: 0.82rem; color: var(--text);
+      font-family: inherit; font-size: 0.8rem; color: var(--text);
     }
 
     .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 6px 11px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--surface-2); cursor: pointer; transition: all 0.15s ease;
       font-weight: 600; white-space: nowrap;
     }
     .btn:hover { border-color: #454e6b; background: #252a3b; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-    .btn-play { background: var(--green); border-color: var(--green); color: #062118; min-width: 90px; }
+    .btn-play { background: var(--green); border-color: var(--green); color: #062118; min-width: 88px; }
     .btn-play.playing { background: var(--drum); border-color: var(--drum); color: #fff; }
-    .btn-sm { padding: 4px 9px; font-size: 0.74rem; border-radius: 6px; }
-    .btn-active { background: rgba(99, 102, 241, 0.25); border-color: var(--accent); color: #c7d2fe; }
+    .btn-sm { padding: 4px 8px; font-size: 0.73rem; border-radius: 6px; }
+    .btn-active { background: rgba(99, 102, 241, 0.28); border-color: var(--accent); color: #e0e7ff; }
+    .btn-song.active { background: rgba(168, 85, 247, 0.28); border-color: var(--purple); color: #f3e8ff; }
 
     select, input[type="text"] {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; outline: none;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px; outline: none;
     }
     select:focus, input[type="text"]:focus { border-color: var(--accent); }
 
+    /* Transport + Visualizer */
     .transport {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 12px; padding: 11px 15px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px;
+      gap: 10px; padding: 10px 14px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px;
     }
-    .transport-group { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
-    .control-field { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); }
-    .control-field strong { color: var(--text); font-variant-numeric: tabular-nums; min-width: 28px; text-align: right; }
-    input[type="range"] { accent-color: var(--accent); cursor: pointer; width: 76px; }
+    .transport-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .control-field { display: flex; align-items: center; gap: 5px; font-size: 0.76rem; color: var(--muted); }
+    .control-field strong { color: var(--text); font-variant-numeric: tabular-nums; min-width: 26px; text-align: right; }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; width: 70px; }
 
-    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    #vizCanvas {
+      width: 150px; height: 32px; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 6px; display: block;
+    }
+
+    /* Song Arranger Strip */
+    .arranger {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      padding: 8px 12px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px;
+    }
+    .arr-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .song-chain { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; flex: 1; }
+    .song-block {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--surface-2); font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    .song-block.pat-A { border-color: #6366f1; }
+    .song-block.pat-B { border-color: #22d3ee; }
+    .song-block.pat-C { border-color: #f59e0b; }
+    .song-block.pat-D { border-color: #f43f5e; }
+    .song-block.current-bar { background: var(--accent); color: #fff; box-shadow: 0 0 10px rgba(99, 102, 241, 0.55); }
+    .song-block .rm { color: var(--muted); font-size: 0.7rem; padding: 0 2px; }
+    .song-block .rm:hover { color: var(--drum); }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
     .tab-btn {
       padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border);
       background: var(--surface); color: var(--muted); font-weight: 600;
-      cursor: pointer; transition: all 0.15s ease; font-size: 0.83rem;
+      cursor: pointer; transition: all 0.15s ease; font-size: 0.82rem;
     }
     .tab-btn:hover { color: var(--text); }
     .tab-btn.active { background: var(--surface-2); border-color: var(--accent); color: var(--text); }
 
     .panel {
       display: none; background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+      border-radius: var(--radius); padding: 15px; box-shadow: var(--shadow);
     }
     .panel.active { display: block; }
 
-    .seq-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    /* Sequencer */
+    .seq-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
     .seq-scroll { overflow-x: auto; padding-bottom: 6px; }
     .seq-grid { min-width: 760px; display: flex; flex-direction: column; gap: 5px; }
-    .seq-row { display: grid; grid-template-columns: 158px repeat(16, minmax(30px, 1fr)); gap: 4px; align-items: center; }
+    .seq-row { display: grid; grid-template-columns: 162px repeat(16, minmax(30px, 1fr)); gap: 4px; align-items: center; }
 
-    .seq-header .step-num { text-align: center; font-size: 0.68rem; color: var(--muted); padding: 2px 0; border-radius: 4px; font-variant-numeric: tabular-nums; }
+    .seq-header .step-num { text-align: center; font-size: 0.67rem; color: var(--muted); padding: 2px 0; border-radius: 4px; font-variant-numeric: tabular-nums; }
     .seq-header .step-num.beat { color: var(--text); font-weight: 700; }
     .seq-header .step-num.current { background: var(--accent); color: #fff; }
 
@@ -159,7 +180,7 @@
     .track-info.drum { border-left-color: var(--drum); }
     .track-info.melody { border-left-color: var(--melody); }
     .track-info.bass { border-left-color: var(--bass); }
-    .track-name { font-size: 0.78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .track-name { font-size: 0.77rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
     .track-btns { display: flex; align-items: center; gap: 3px; }
 
     .mini-btn {
@@ -181,12 +202,32 @@
     .step.active.bass { background: linear-gradient(180deg, #fbbf24, #d97706); border-color: #fde68a; box-shadow: 0 0 8px rgba(245, 158, 11, 0.35); }
     .step.playhead { outline: 2px solid #fff; outline-offset: -2px; filter: brightness(1.22); }
 
-    .section-divider { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 6px 2px 2px; }
+    .section-divider { font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 6px 2px 2px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Mixer & FX Panel */
+    .mixer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .channel-card {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .channel-card.drum { border-top: 3px solid var(--drum); }
+    .channel-card.melody { border-top: 3px solid var(--melody); }
+    .channel-card.bass { border-top: 3px solid var(--bass); }
+    .channel-card.fx { border-top: 3px solid var(--purple); }
+    .channel-card h3 { font-size: 0.88rem; display: flex; justify-content: space-between; align-items: center; }
+    .fx-row { display: flex; flex-direction: column; gap: 3px; }
+    .fx-row label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
+    .fx-row label strong { color: var(--text); font-variant-numeric: tabular-nums; }
+    .fx-row input[type="range"] { width: 100%; }
 
     .note-box {
-      margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+      margin-top: 12px; padding: 9px 12px; border-radius: 8px;
       background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.28);
-      font-size: 0.78rem; color: #cbd5f5; display: flex; flex-wrap: wrap;
+      font-size: 0.76rem; color: #cbd5f5; display: flex; flex-wrap: wrap;
       align-items: center; justify-content: space-between; gap: 8px;
     }
 
@@ -196,22 +237,22 @@
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 10px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
     }
-    .stem-title { font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .badge { font-size: 0.68rem; padding: 2px 6px; border-radius: 999px; background: rgba(34, 211, 238, 0.16); color: var(--melody); font-weight: 700; }
+    .stem-title { font-size: 0.86rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 0.67rem; padding: 2px 6px; border-radius: 999px; background: rgba(34, 211, 238, 0.16); color: var(--melody); font-weight: 700; }
     .badge-warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .stem-sub { font-size: 0.74rem; color: var(--muted); }
+    .stem-sub { font-size: 0.73rem; color: var(--muted); }
 
     .jam-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
     @media (max-width: 820px) { .jam-layout { grid-template-columns: 1fr; } }
 
     .pad-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
     .jam-pad {
-      height: 76px; border-radius: 10px; border: 1px solid var(--border);
+      height: 74px; border-radius: 10px; border: 1px solid var(--border);
       background: linear-gradient(180deg, #212636, #171a26); color: var(--text);
       cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 4px; font-weight: 700; font-size: 0.82rem; transition: transform 0.06s ease, border-color 0.08s ease; user-select: none;
     }
-    .jam-pad span.key-hint { font-size: 0.68rem; color: var(--muted); font-weight: 500; }
+    .jam-pad span.key-hint { font-size: 0.67rem; color: var(--muted); font-weight: 500; }
     .jam-pad.hit { transform: scale(0.95); border-color: var(--accent); background: linear-gradient(180deg, var(--accent), #4338ca); color: #fff; }
     .jam-pad.drum-pad.hit { border-color: var(--drum); background: linear-gradient(180deg, var(--drum), #be123c); }
 
@@ -254,8 +295,8 @@
       <div class="brand">
         <div class="logo">♫</div>
         <div>
-          <h1>Music Make Together</h1>
-          <div class="brand-sub">4部屋クラウド自動保存・リアルタイム共同作曲スタジオ</div>
+          <h1>Music Make Together <span style="font-size:0.72rem; color:var(--melody); font-weight:600;">DAW</span></h1>
+          <div class="brand-sub">4部屋クラウド自動保存・ミキサー/FX・ソングモード搭載</div>
         </div>
         <div class="status-pill">
           <span class="dot-live" id="connDot"></span>
@@ -263,34 +304,40 @@
         </div>
       </div>
       <div class="transport-group">
+        <button class="btn btn-sm" id="undoBtn" title="元に戻す (Cmd/Ctrl+Z)" disabled>↩ Undo</button>
+        <button class="btn btn-sm" id="redoBtn" title="やり直す (Cmd/Ctrl+Shift+Z)" disabled>↪ Redo</button>
         <button class="btn btn-sm" id="nameBtn">表示名: Guest</button>
-        <button class="btn btn-sm" id="backupBtn">全4部屋バックアップ</button>
-        <button class="btn btn-sm btn-primary" id="copyRoomBtn">この部屋のURLをコピー</button>
+        <button class="btn btn-sm" id="backupBtn">全4部屋</button>
+        <button class="btn btn-sm btn-primary" id="copyRoomBtn">部屋URLコピー</button>
       </div>
     </header>
 
-    <!-- 4 Fixed Composition Rooms -->
+    <!-- 4 Fixed Rooms -->
     <section class="rooms-bar" id="roomsBar"></section>
 
+    <!-- Transport -->
     <section class="transport">
       <div class="transport-group">
         <button class="btn btn-play" id="playBtn">▶ 再生</button>
         <button class="btn btn-sm" id="stopBtn">■ 停止</button>
+        <button class="btn btn-sm btn-song" id="songModeBtn" title="パターン連結を連続再生">ソングモード: OFF</button>
+        <button class="btn btn-sm" id="metroBtn" title="メトロノーム">メトロノーム</button>
         <div class="control-field">
           <span>BPM</span>
           <input type="range" id="bpmSlider" min="65" max="175" value="110" />
           <strong id="bpmVal">110</strong>
         </div>
         <div class="control-field">
-          <span>スウィング</span>
+          <span>Swing</span>
           <input type="range" id="swingSlider" min="0" max="45" value="8" />
           <strong id="swingVal">8%</strong>
         </div>
         <div class="control-field">
-          <span>音量</span>
+          <span>Master</span>
           <input type="range" id="volSlider" min="0" max="100" value="75" />
           <strong id="volVal">75</strong>
         </div>
+        <canvas id="vizCanvas" width="150" height="32"></canvas>
       </div>
       <div class="transport-group">
         <select id="presetSelect" aria-label="プリセット">
@@ -300,50 +347,164 @@
           <option value="empty">空のパターン</option>
         </select>
         <button class="btn btn-sm" id="wavExportBtn">WAV書き出し</button>
-        <button class="btn btn-sm" id="jsonModalBtn">この部屋JSON</button>
+        <button class="btn btn-sm" id="jsonModalBtn">JSON</button>
       </div>
     </section>
 
+    <!-- Song Arranger -->
+    <section class="arranger">
+      <span class="arr-label">アレンジメント</span>
+      <div class="song-chain" id="songChain"></div>
+      <div class="transport-group">
+        <select id="addBarSelect" aria-label="追加するパターン">
+          <option value="A">+ パターン A</option>
+          <option value="B">+ パターン B</option>
+          <option value="C">+ パターン C</option>
+          <option value="D">+ パターン D</option>
+        </select>
+        <button class="btn btn-sm" id="addBarBtn">追加</button>
+      </div>
+    </section>
+
+    <!-- Tabs -->
     <nav class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="sequencer">1. 共同シーケンサー</button>
-      <button class="tab-btn" data-tab="stems">2. 履歴・マイク録音</button>
-      <button class="tab-btn" data-tab="jam">3. リアルタイム合奏パッド</button>
+      <button class="tab-btn active" data-tab="sequencer">1. シーケンサー</button>
+      <button class="tab-btn" data-tab="mixer">2. ミキサー &amp; FX</button>
+      <button class="tab-btn" data-tab="stems">3. 履歴・マイク録音</button>
+      <button class="tab-btn" data-tab="jam">4. リアルタイム合奏</button>
     </nav>
 
+    <!-- Tab 1: Sequencer -->
     <section class="panel active" id="tab-sequencer">
       <div class="seq-toolbar">
         <div class="transport-group">
-          <button class="btn btn-sm btn-active" id="patABtn">パターン A</button>
-          <button class="btn btn-sm" id="patBBtn">パターン B</button>
+          <button class="btn btn-sm btn-active" data-pat="A">パターン A</button>
+          <button class="btn btn-sm" data-pat="B">パターン B</button>
+          <button class="btn btn-sm" data-pat="C">パターン C</button>
+          <button class="btn btn-sm" data-pat="D">パターン D</button>
+          <button class="btn btn-sm" id="copyPatBtn">別枠にコピー</button>
           <button class="btn btn-sm" id="randomBtn">ランダム生成</button>
           <button class="btn btn-sm" id="clearBtn">全消去</button>
         </div>
-        <div class="control-field">
-          <span>操作: クリックでON/OFF ・ <strong>Space</strong> で再生/停止</span>
+        <div class="transport-group">
+          <div class="control-field">
+            <span>スケール</span>
+            <select id="scaleSelect">
+              <option value="pentatonic">C ペンタトニック</option>
+              <option value="major">C メジャー</option>
+              <option value="minor">A マイナー</option>
+              <option value="blues">C ブルース</option>
+              <option value="yo">日本音階（ヨナ抜き）</option>
+            </select>
+          </div>
+          <span class="control-field" id="activeNotesCount">有効: 0</span>
         </div>
       </div>
       <div class="seq-scroll"><div class="seq-grid" id="seqGrid"></div></div>
       <div class="note-box">
-        <span>4つの部屋は <strong>Firebase Realtime Database</strong> に自動保存され、URL を開くだけで離れた友だちと設定ゼロでリアルタイム同期されます。</span>
-        <span id="activeNotesCount">有効ステップ: 0</span>
+        <span><strong>Space</strong>: 再生/停止 ・ <strong>Cmd/Ctrl+Z</strong>: 元に戻す ・ <strong>ソングモード</strong>で A→B→C→D の連結ループ＆全体WAV書き出しができます。</span>
+        <span id="barStatus">表示中: パターン A</span>
       </div>
     </section>
 
+    <!-- Tab 2: Mixer & FX -->
+    <section class="panel" id="tab-mixer">
+      <div class="mixer-grid">
+        <div class="channel-card drum">
+          <h3><span>DRUMS バス</span><button class="mini-btn" id="busMuteDrum">M</button></h3>
+          <div class="fx-row">
+            <label>ボリューム <strong id="drumVolVal">100%</strong></label>
+            <input type="range" id="drumVol" min="0" max="150" value="100" />
+          </div>
+          <div class="fx-row">
+            <label>パン（左右定位） <strong id="drumPanVal">C</strong></label>
+            <input type="range" id="drumPan" min="-100" max="100" value="0" />
+          </div>
+        </div>
+
+        <div class="channel-card melody">
+          <h3><span>SYNTH バス</span><button class="mini-btn" id="busMuteSynth">M</button></h3>
+          <div class="fx-row">
+            <label>ボリューム <strong id="synthVolVal">90%</strong></label>
+            <input type="range" id="synthVol" min="0" max="150" value="90" />
+          </div>
+          <div class="fx-row">
+            <label>パン（左右定位） <strong id="synthPanVal">C</strong></label>
+            <input type="range" id="synthPan" min="-100" max="100" value="0" />
+          </div>
+          <div class="fx-row">
+            <label>波形</label>
+            <select id="synthWave">
+              <option value="triangle">Triangle（やわらかい）</option>
+              <option value="sawtooth">Sawtooth（リード向け）</option>
+              <option value="square">Square（チップチューン）</option>
+              <option value="sine">Sine（丸い音）</option>
+            </select>
+          </div>
+          <div class="fx-row">
+            <label>リリース長 <strong id="synthRelVal">0.28s</strong></label>
+            <input type="range" id="synthRel" min="8" max="90" value="28" />
+          </div>
+        </div>
+
+        <div class="channel-card bass">
+          <h3><span>BASS バス</span><button class="mini-btn" id="busMuteBass">M</button></h3>
+          <div class="fx-row">
+            <label>ボリューム <strong id="bassVolVal">95%</strong></label>
+            <input type="range" id="bassVol" min="0" max="150" value="95" />
+          </div>
+          <div class="fx-row">
+            <label>パン（左右定位） <strong id="bassPanVal">C</strong></label>
+            <input type="range" id="bassPan" min="-100" max="100" value="0" />
+          </div>
+        </div>
+
+        <div class="channel-card fx">
+          <h3><span>マスター FX</span></h3>
+          <div class="fx-row">
+            <label>ローパスフィルター <strong id="fltFreqVal">14000Hz</strong></label>
+            <input type="range" id="fltFreq" min="250" max="14000" value="14000" />
+          </div>
+          <div class="fx-row">
+            <label>レゾナンス (Q) <strong id="fltQVal">1.0</strong></label>
+            <input type="range" id="fltQ" min="1" max="12" step="0.5" value="1" />
+          </div>
+          <div class="fx-row">
+            <label>ディレイ Mix <strong id="dlyMixVal">12%</strong></label>
+            <input type="range" id="dlyMix" min="0" max="75" value="12" />
+          </div>
+          <div class="fx-row">
+            <label>ディレイ Feedback <strong id="dlyFbVal">32%</strong></label>
+            <input type="range" id="dlyFb" min="0" max="80" value="32" />
+          </div>
+          <div class="fx-row">
+            <label>リバーブ Mix <strong id="revMixVal">18%</strong></label>
+            <input type="range" id="revMix" min="0" max="80" value="18" />
+          </div>
+        </div>
+      </div>
+      <div class="note-box">
+        <span>ミキサー音量・パン・シンセ波形・FX設定は、そのまま各部屋のクラウドデータに保存＆リアルタイム同期されます。</span>
+      </div>
+    </section>
+
+    <!-- Tab 3: Stems & Mic -->
     <section class="panel" id="tab-stems">
       <div class="stem-actions">
-        <button class="btn btn-primary" id="bounceStemBtn">＋ 今のシーケンサーを履歴に保存</button>
+        <button class="btn btn-primary" id="bounceStemBtn">＋ 今のパターンを履歴に保存</button>
         <button class="btn" id="recordMicBtn">● マイク録音（ブラウザ）</button>
         <input type="text" id="stemCommentInput" placeholder="メモ（例: サビ案、ドラム差し替え）" style="min-width:240px;" />
       </div>
       <div class="stem-list" id="stemList"></div>
     </section>
 
+    <!-- Tab 4: Live Jam -->
     <section class="panel" id="tab-jam">
       <div class="jam-layout">
         <div>
           <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">ドラムパッド（キー: Z / X / C / V）</div>
           <div class="pad-grid" id="drumPadGrid"></div>
-          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">シンセパッド（キー: A / S / D / F / G / H / J / K）</div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">シンセパッド（キー: A / S / D / F / G / H / J / K・スケール連動）</div>
           <div class="pad-grid" id="synthPadGrid"></div>
         </div>
         <div>
@@ -360,7 +521,7 @@
     </section>
   </div>
 
-  <!-- JSON / Backup Modal -->
+  <!-- JSON Modal -->
   <div class="modal-backdrop" id="jsonModal">
     <div class="modal">
       <h3 id="jsonModalTitle">JSON 共有 / 復元</h3>
@@ -393,7 +554,8 @@
     (() => {
       const FIREBASE_DB_URL = 'https://music-make-together-default-rtdb.asia-southeast1.firebasedatabase.app';
       const STEPS = 16;
-      const STORAGE_KEY = 'mmt_fb_4rooms_v1';
+      const PAT_KEYS = ['A', 'B', 'C', 'D'];
+      const STORAGE_KEY = 'mmt_fb_4rooms_v2';
       const CLIENT_ID = 'c-' + Math.random().toString(36).slice(2, 8);
 
       const ROOM_DEFS = [
@@ -403,7 +565,35 @@
         { id: 'room4', name: 'Room 4', desc: 'フリー / セッション', preset: 'empty' },
       ];
 
-      const TRACKS = [
+      const SCALES = {
+        pentatonic: {
+          m_c5: { label: 'C5', freq: 523.25 }, m_a4: { label: 'A4', freq: 440.00 },
+          m_g4: { label: 'G4', freq: 392.00 }, m_e4: { label: 'E4', freq: 329.63 },
+          m_d4: { label: 'D4', freq: 293.66 }, m_c4: { label: 'C4', freq: 261.63 }
+        },
+        major: {
+          m_c5: { label: 'A4', freq: 440.00 }, m_a4: { label: 'G4', freq: 392.00 },
+          m_g4: { label: 'F4', freq: 349.23 }, m_e4: { label: 'E4', freq: 329.63 },
+          m_d4: { label: 'D4', freq: 293.66 }, m_c4: { label: 'C4', freq: 261.63 }
+        },
+        minor: {
+          m_c5: { label: 'A4', freq: 440.00 }, m_a4: { label: 'G4', freq: 392.00 },
+          m_g4: { label: 'F4', freq: 349.23 }, m_e4: { label: 'E4', freq: 329.63 },
+          m_d4: { label: 'C4', freq: 261.63 }, m_c4: { label: 'A3', freq: 220.00 }
+        },
+        blues: {
+          m_c5: { label: 'C5', freq: 523.25 }, m_a4: { label: 'Bb4', freq: 466.16 },
+          m_g4: { label: 'G4', freq: 392.00 }, m_e4: { label: 'Gb4', freq: 369.99 },
+          m_d4: { label: 'Eb4', freq: 311.13 }, m_c4: { label: 'C4', freq: 261.63 }
+        },
+        yo: {
+          m_c5: { label: 'D5', freq: 587.33 }, m_a4: { label: 'C5', freq: 523.25 },
+          m_g4: { label: 'A4', freq: 440.00 }, m_e4: { label: 'G4', freq: 392.00 },
+          m_d4: { label: 'F4', freq: 349.23 }, m_c4: { label: 'D4', freq: 293.66 }
+        }
+      };
+
+      const BASE_TRACKS = [
         { id: 'kick', label: 'Kick', group: 'drum', freq: 120 },
         { id: 'snare', label: 'Snare', group: 'drum', freq: 180 },
         { id: 'hihat', label: 'Closed Hat', group: 'drum', freq: 8000 },
@@ -421,6 +611,25 @@
         { id: 'b_c2', label: 'Bass C2', group: 'bass', freq: 65.41 },
       ];
 
+      function getTracks() {
+        const sc = SCALES[R().scale] || SCALES.pentatonic;
+        return BASE_TRACKS.map(t => sc[t.id]
+          ? { ...t, label: `Synth ${sc[t.id].label}`, freq: sc[t.id].freq }
+          : t
+        );
+      }
+
+      function defaultMixer() {
+        return {
+          drumVol: 1.0, drumPan: 0, drumMute: false,
+          synthVol: 0.9, synthPan: 0, synthMute: false,
+          synthWave: 'triangle', synthRel: 0.28,
+          bassVol: 0.95, bassPan: 0, bassMute: false,
+          fltFreq: 14000, fltQ: 1.0,
+          dlyMix: 0.12, dlyFb: 0.32, revMix: 0.18
+        };
+      }
+
       function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
       function safeSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
 
@@ -429,7 +638,7 @@
 
       function makeEmptyPattern() {
         const p = {};
-        TRACKS.forEach(t => { p[t.id] = Array(STEPS).fill(false); });
+        BASE_TRACKS.forEach(t => { p[t.id] = Array(STEPS).fill(false); });
         return p;
       }
 
@@ -491,7 +700,7 @@
       function clonePresetPattern(raw) {
         const out = makeEmptyPattern();
         if (!raw) return out;
-        TRACKS.forEach(t => { if (raw[t.id]) out[t.id] = raw[t.id].map(Boolean); });
+        BASE_TRACKS.forEach(t => { if (raw[t.id]) out[t.id] = raw[t.id].map(Boolean); });
         return out;
       }
 
@@ -504,9 +713,14 @@
         return {
           bpm: p.bpm,
           swing: p.swing,
+          scale: 'pentatonic',
+          songChain: ['A', 'A', 'B', 'A'],
+          mixer: defaultMixer(),
           patterns: {
             A: clonePresetPattern(p.A),
-            B: p.B ? clonePresetPattern(p.B) : clonePresetPattern(p.A)
+            B: p.B ? clonePresetPattern(p.B) : clonePresetPattern(p.A),
+            C: makeEmptyPattern(),
+            D: makeEmptyPattern()
           },
           stems: [],
           chat: [{ author: 'System', text: `${label} を開きました。`, ts: nowTime() }]
@@ -518,19 +732,55 @@
 
       function loadLocalRooms() {
         try {
-          const raw = safeGet(STORAGE_KEY);
+          const raw = safeGet(STORAGE_KEY) || safeGet('mmt_fb_4rooms_v1');
           if (!raw) return;
           const saved = JSON.parse(raw);
           ROOM_DEFS.forEach(def => {
             if (saved[def.id] && saved[def.id].patterns && saved[def.id].patterns.A) {
-              roomsData[def.id] = saved[def.id];
+              roomsData[def.id] = normalizeRoomFromCloud(saved[def.id], def.id);
             }
           });
         } catch {}
       }
+      function saveLocalRooms() { safeSet(STORAGE_KEY, JSON.stringify(roomsData)); }
 
-      function saveLocalRooms() {
-        safeSet(STORAGE_KEY, JSON.stringify(roomsData));
+      function normalizePatternMap(patMap) {
+        const out = makeEmptyPattern();
+        if (!patMap) return out;
+        BASE_TRACKS.forEach(t => {
+          const arr = patMap[t.id];
+          if (arr && (Array.isArray(arr) || typeof arr === 'object')) {
+            out[t.id] = Array.from({ length: STEPS }, (_, i) => !!arr[i]);
+          }
+        });
+        return out;
+      }
+
+      function normalizeRoomFromCloud(data, roomId) {
+        const def = ROOM_DEFS.find(d => d.id === roomId) || ROOM_DEFS[0];
+        const base = createDefaultRoomData(def.preset, def.name);
+        if (!data || !data.patterns) return base;
+        return {
+          bpm: (data.transport && typeof data.transport.bpm === 'number') ? data.transport.bpm : (data.bpm || base.bpm),
+          swing: (data.transport && typeof data.transport.swing === 'number') ? data.transport.swing : (data.swing || base.swing),
+          scale: SCALES[data.scale] ? data.scale : 'pentatonic',
+          songChain: Array.isArray(data.songChain) && data.songChain.length > 0
+            ? data.songChain.filter(x => PAT_KEYS.includes(x)).slice(0, 16)
+            : ['A', 'A', 'B', 'A'],
+          mixer: { ...defaultMixer(), ...(data.mixer || {}) },
+          patterns: {
+            A: normalizePatternMap(data.patterns.A),
+            B: normalizePatternMap(data.patterns.B || data.patterns.A),
+            C: normalizePatternMap(data.patterns.C),
+            D: normalizePatternMap(data.patterns.D)
+          },
+          stems: data.stems && typeof data.stems === 'object'
+            ? Object.values(data.stems).filter(Boolean).sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0))
+            : [],
+          chat: data.chat && typeof data.chat === 'object'
+            ? Object.values(data.chat).filter(Boolean).slice(-100)
+            : base.chat
+        };
       }
 
       loadLocalRooms();
@@ -541,6 +791,9 @@
       const ui = {
         currentRoom: initialRoom,
         activePattern: 'A',
+        songMode: false,
+        songIndex: 0,
+        metronome: false,
         volume: 0.75,
         muted: {},
         solo: {},
@@ -550,6 +803,39 @@
       };
 
       const audioStems = { room1: [], room2: [], room3: [], room4: [] };
+
+      // Undo / Redo per room (pattern snapshots)
+      const historyMap = { room1: { undo: [], redo: [] }, room2: { undo: [], redo: [] }, room3: { undo: [], redo: [] }, room4: { undo: [], redo: [] } };
+      function pushUndo() {
+        const h = historyMap[ui.currentRoom];
+        h.undo.push(JSON.stringify(R().patterns));
+        if (h.undo.length > 35) h.undo.shift();
+        h.redo = [];
+        updateUndoButtons();
+      }
+      function updateUndoButtons() {
+        const h = historyMap[ui.currentRoom];
+        document.getElementById('undoBtn').disabled = h.undo.length === 0;
+        document.getElementById('redoBtn').disabled = h.redo.length === 0;
+      }
+      function doUndo() {
+        const h = historyMap[ui.currentRoom];
+        if (!h.undo.length) return;
+        h.redo.push(JSON.stringify(R().patterns));
+        R().patterns = JSON.parse(h.undo.pop());
+        renderGrid(); renderRoomsBar(); saveLocalRooms(); updateUndoButtons();
+        fbRequest(ui.currentRoom, '/patterns', 'PUT', R().patterns);
+        showToast('元に戻しました');
+      }
+      function doRedo() {
+        const h = historyMap[ui.currentRoom];
+        if (!h.redo.length) return;
+        h.undo.push(JSON.stringify(R().patterns));
+        R().patterns = JSON.parse(h.redo.pop());
+        renderGrid(); renderRoomsBar(); saveLocalRooms(); updateUndoButtons();
+        fbRequest(ui.currentRoom, '/patterns', 'PUT', R().patterns);
+        showToast('やり直しました');
+      }
 
       function R() { return roomsData[ui.currentRoom]; }
 
@@ -573,47 +859,11 @@
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return await res.json();
         } catch {
-          setStatus('err', 'クラウド接続エラー（再試行中）');
+          setStatus('err', 'クラウド接続エラー');
           return null;
         }
       }
 
-      // Normalize Firebase arrays/objects safely
-      function normalizePatternMap(patMap) {
-        const out = makeEmptyPattern();
-        if (!patMap) return out;
-        TRACKS.forEach(t => {
-          const arr = patMap[t.id];
-          if (Array.isArray(arr)) {
-            out[t.id] = Array.from({ length: STEPS }, (_, i) => !!arr[i]);
-          } else if (arr && typeof arr === 'object') {
-            out[t.id] = Array.from({ length: STEPS }, (_, i) => !!arr[i]);
-          }
-        });
-        return out;
-      }
-
-      function normalizeRoomFromCloud(data, roomId) {
-        const def = ROOM_DEFS.find(d => d.id === roomId) || ROOM_DEFS[0];
-        const base = createDefaultRoomData(def.preset, def.name);
-        if (!data || !data.patterns) return base;
-        return {
-          bpm: (data.transport && typeof data.transport.bpm === 'number') ? data.transport.bpm : (data.bpm || base.bpm),
-          swing: (data.transport && typeof data.transport.swing === 'number') ? data.transport.swing : (data.swing || base.swing),
-          patterns: {
-            A: normalizePatternMap(data.patterns.A),
-            B: normalizePatternMap(data.patterns.B || data.patterns.A)
-          },
-          stems: data.stems && typeof data.stems === 'object'
-            ? Object.values(data.stems).filter(Boolean).sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0))
-            : [],
-          chat: data.chat && typeof data.chat === 'object'
-            ? Object.values(data.chat).filter(Boolean).slice(-100)
-            : base.chat
-        };
-      }
-
-      // Initial load of all 4 room summaries so cards show real cloud BPM/note counts
       async function syncAllRoomCards() {
         try {
           const res = await fetch(`${FIREBASE_DB_URL}/rooms.json`);
@@ -625,11 +875,7 @@
               roomsData[def.id] = normalizeRoomFromCloud(all[def.id], def.id);
             }
           });
-          applyTransportUI();
-          renderRoomsBar();
-          renderGrid();
-          renderStems();
-          renderChat();
+          syncAllUI();
           saveLocalRooms();
         } catch {}
       }
@@ -641,20 +887,13 @@
         fbRequest(roomId, '', 'GET').then(data => {
           if (data && data.patterns) {
             roomsData[roomId] = normalizeRoomFromCloud(data, roomId);
-            if (ui.currentRoom === roomId) {
-              applyTransportUI();
-              renderRoomsBar();
-              renderGrid();
-              renderStems();
-              renderChat();
-            }
+            if (ui.currentRoom === roomId) syncAllUI();
             saveLocalRooms();
           } else {
-            // Seed default pattern into Firebase on first visit
             const d = roomsData[roomId];
             fbRequest(roomId, '', 'PATCH', {
               transport: { bpm: d.bpm, swing: d.swing, sender: CLIENT_ID },
-              patterns: d.patterns
+              scale: d.scale, songChain: d.songChain, mixer: d.mixer, patterns: d.patterns
             });
           }
         });
@@ -673,9 +912,7 @@
           };
           fbSource.addEventListener('put', onData);
           fbSource.addEventListener('patch', onData);
-          fbSource.addEventListener('error', () => {
-            setStatus('err', '再接続中…');
-          });
+          fbSource.addEventListener('error', () => setStatus('err', '再接続中…'));
         } catch {
           setStatus('err', 'クラウド接続エラー');
         }
@@ -684,71 +921,368 @@
       function applyCloudEvent(roomId, path, data) {
         if (roomId !== ui.currentRoom || !path || data === undefined) return;
         const room = R();
-
         if (path === '/') {
           if (!data || !data.patterns) return;
           roomsData[roomId] = normalizeRoomFromCloud(data, roomId);
-          applyTransportUI(); renderRoomsBar(); renderGrid(); renderStems(); renderChat(); saveLocalRooms();
-          return;
+          syncAllUI(); saveLocalRooms(); return;
         }
-        const stepMatch = path.match(/^\/patterns\/([AB])\/([^/]+)\/(\d+)$/);
+        const stepMatch = path.match(/^\/patterns\/([ABCD])\/([^/]+)\/(\d+)$/);
         if (stepMatch) {
           const [, pk, tid, sIdx] = stepMatch;
-          const idx = Number(sIdx);
           if (room.patterns[pk] && room.patterns[pk][tid]) {
-            room.patterns[pk][tid][idx] = !!data;
+            room.patterns[pk][tid][Number(sIdx)] = !!data;
             if (ui.activePattern === pk) renderGrid();
             renderRoomsBar(); saveLocalRooms();
           }
           return;
         }
         if (path === '/patterns' && data) {
-          room.patterns.A = normalizePatternMap(data.A);
-          room.patterns.B = normalizePatternMap(data.B || data.A);
-          renderRoomsBar(); renderGrid(); saveLocalRooms();
-          return;
+          PAT_KEYS.forEach(k => { if (data[k]) room.patterns[k] = normalizePatternMap(data[k]); });
+          renderRoomsBar(); renderGrid(); saveLocalRooms(); return;
         }
         if (path === '/transport' && data && data.sender !== CLIENT_ID) {
           if (typeof data.bpm === 'number') room.bpm = data.bpm;
           if (typeof data.swing === 'number') room.swing = data.swing;
-          applyTransportUI(); renderRoomsBar(); saveLocalRooms();
-          return;
+          applyTransportUI(); renderRoomsBar(); saveLocalRooms(); return;
+        }
+        if (path === '/scale' && typeof data === 'string' && SCALES[data]) {
+          room.scale = data;
+          document.getElementById('scaleSelect').value = data;
+          renderGrid(); renderPads(); saveLocalRooms(); return;
+        }
+        if (path === '/songChain' && Array.isArray(data)) {
+          room.songChain = data.filter(x => PAT_KEYS.includes(x)).slice(0, 16);
+          renderSongChain(); saveLocalRooms(); return;
+        }
+        if (path === '/mixer' && data && data.sender !== CLIENT_ID) {
+          room.mixer = { ...defaultMixer(), ...data };
+          applyMixerUI(); updateLiveAudioGraph(); saveLocalRooms(); return;
         }
         if (path === '/jam' && data && data.sender !== CLIENT_ID && (data.ts || 0) > lastJamTs) {
           lastJamTs = data.ts;
           ensureAudio();
-          triggerSound(audioCtx, masterGain, noiseBuffer, data.trackId, data.freq || 120, audioCtx.currentTime);
+          triggerSound(audioCtx, getBusNodes(), noiseBuffer, data.trackId, data.freq || 120, audioCtx.currentTime, R().mixer);
           const el = data.key ? document.querySelector(`.jam-pad[data-key="${data.key}"]`) : null;
           if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 140); }
           return;
         }
         if (path.startsWith('/chat/') && data && data.text && data.sender !== CLIENT_ID) {
-          room.chat.push(data);
-          renderChat(); saveLocalRooms();
-          return;
+          room.chat.push(data); renderChat(); saveLocalRooms(); return;
         }
         if (path.startsWith('/stems/')) {
           const id = path.replace('/stems/', '');
           if (data === null) {
-            room.stems = room.stems.filter(s => s.id !== id);
-            renderStems(); saveLocalRooms();
-          } else if (data && data.id && data.sender !== CLIENT_ID) {
-            if (!room.stems.some(s => s.id === data.id)) {
-              room.stems.unshift(data);
-              renderStems(); saveLocalRooms();
-            }
+            room.stems = room.stems.filter(s => s.id !== id); renderStems(); saveLocalRooms();
+          } else if (data && data.id && data.sender !== CLIENT_ID && !room.stems.some(s => s.id === data.id)) {
+            room.stems.unshift(data); renderStems(); saveLocalRooms();
           }
         }
       }
 
-      // ---- Rooms UI ----
+      function syncAllUI() {
+        applyTransportUI();
+        applyMixerUI();
+        document.getElementById('scaleSelect').value = R().scale;
+        renderRoomsBar();
+        renderSongChain();
+        renderGrid();
+        renderStems();
+        renderPads();
+        renderChat();
+        updateUndoButtons();
+        updateLiveAudioGraph();
+      }
+
+      // ---- Audio Engine with Mixer Buses + Filter + Delay + Reverb + Analyser ----
+      let audioCtx = null, noiseBuffer = null, analyser = null;
+      let liveNodes = null;
+
+      function createImpulseResponse(ctx, seconds = 1.6, decay = 2.6) {
+        const len = Math.floor(ctx.sampleRate * seconds);
+        const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+        for (let c = 0; c < 2; c++) {
+          const ch = buf.getChannelData(c);
+          for (let i = 0; i < len; i++) {
+            ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+          }
+        }
+        return buf;
+      }
+
+      function buildAudioGraph(ctx, dest, mixer, masterVol) {
+        const drumGain = ctx.createGain();
+        const drumPan = ctx.createStereoPanner();
+        const synthGain = ctx.createGain();
+        const synthPan = ctx.createStereoPanner();
+        const bassGain = ctx.createGain();
+        const bassPan = ctx.createStereoPanner();
+
+        const preFx = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = mixer.fltFreq;
+        filter.Q.value = mixer.fltQ;
+
+        const dryGain = ctx.createGain();
+        dryGain.gain.value = 1;
+
+        const delay = ctx.createDelay(1.0);
+        delay.delayTime.value = Math.min(0.9, (60 / R().bpm) * 0.75);
+        const dlyFb = ctx.createGain();
+        dlyFb.gain.value = mixer.dlyFb;
+        const dlyMix = ctx.createGain();
+        dlyMix.gain.value = mixer.dlyMix;
+
+        const convolver = ctx.createConvolver();
+        convolver.buffer = createImpulseResponse(ctx);
+        const revMix = ctx.createGain();
+        revMix.gain.value = mixer.revMix;
+
+        const master = ctx.createGain();
+        master.gain.value = masterVol;
+
+        drumGain.connect(drumPan); drumPan.connect(preFx);
+        synthGain.connect(synthPan); synthPan.connect(preFx);
+        bassGain.connect(bassPan); bassPan.connect(preFx);
+
+        preFx.connect(filter);
+        filter.connect(dryGain); dryGain.connect(master);
+
+        filter.connect(delay); delay.connect(dlyFb); dlyFb.connect(delay);
+        delay.connect(dlyMix); dlyMix.connect(master);
+
+        filter.connect(convolver); convolver.connect(revMix); revMix.connect(master);
+
+        master.connect(dest);
+
+        drumGain.gain.value = mixer.drumMute ? 0 : mixer.drumVol;
+        drumPan.pan.value = mixer.drumPan;
+        synthGain.gain.value = mixer.synthMute ? 0 : mixer.synthVol;
+        synthPan.pan.value = mixer.synthPan;
+        bassGain.gain.value = mixer.bassMute ? 0 : mixer.bassVol;
+        bassPan.pan.value = mixer.bassPan;
+
+        return { drum: drumGain, melody: synthGain, bass: bassGain, metro: master, master, filter, delay, dlyFb, dlyMix, revMix, drumPan, synthPan, bassPan };
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 64;
+          analyser.connect(audioCtx.destination);
+          liveNodes = buildAudioGraph(audioCtx, analyser, R().mixer, ui.volume);
+
+          const bufferSize = audioCtx.sampleRate * 0.5;
+          noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+          drawViz();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function getBusNodes() { return liveNodes; }
+
+      function updateLiveAudioGraph() {
+        if (!liveNodes || !audioCtx) return;
+        const m = R().mixer;
+        liveNodes.drum.gain.value = m.drumMute ? 0 : m.drumVol;
+        liveNodes.drumPan.pan.value = m.drumPan;
+        liveNodes.melody.gain.value = m.synthMute ? 0 : m.synthVol;
+        liveNodes.synthPan.pan.value = m.synthPan;
+        liveNodes.bass.gain.value = m.bassMute ? 0 : m.bassVol;
+        liveNodes.bassPan.pan.value = m.bassPan;
+        liveNodes.filter.frequency.value = m.fltFreq;
+        liveNodes.filter.Q.value = m.fltQ;
+        liveNodes.delay.delayTime.value = Math.min(0.9, (60 / R().bpm) * 0.75);
+        liveNodes.dlyFb.gain.value = m.dlyFb;
+        liveNodes.dlyMix.gain.value = m.dlyMix;
+        liveNodes.revMix.gain.value = m.revMix;
+        liveNodes.master.gain.value = ui.volume;
+      }
+
+      function triggerMetronome(ctx, dest, time, accent) {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(accent ? 1320 : 880, time);
+        g.gain.setValueAtTime(accent ? 0.12 : 0.06, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + 0.035);
+        osc.connect(g); g.connect(dest);
+        osc.start(time); osc.stop(time + 0.04);
+      }
+
+      function triggerSound(ctx, buses, nBuf, trackId, freq, time, mixer) {
+        if (trackId === 'kick') {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(145, time); osc.frequency.exponentialRampToValueAtTime(42, time + 0.13);
+          gain.gain.setValueAtTime(0.95, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+          osc.connect(gain); gain.connect(buses.drum); osc.start(time); osc.stop(time + 0.25);
+        } else if (trackId === 'snare') {
+          const noise = ctx.createBufferSource(); noise.buffer = nBuf;
+          const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(1900, time);
+          const nGain = ctx.createGain(); nGain.gain.setValueAtTime(0.55, time); nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
+          noise.connect(filter); filter.connect(nGain); nGain.connect(buses.drum); noise.start(time); noise.stop(time + 0.17);
+          const osc = ctx.createOscillator(), oGain = ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(185, time); osc.frequency.exponentialRampToValueAtTime(95, time + 0.08);
+          oGain.gain.setValueAtTime(0.45, time); oGain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+          osc.connect(oGain); oGain.connect(buses.drum); osc.start(time); osc.stop(time + 0.11);
+        } else if (trackId === 'hihat' || trackId === 'openhat') {
+          const dur = trackId === 'openhat' ? 0.22 : 0.05;
+          const noise = ctx.createBufferSource(); noise.buffer = nBuf;
+          const filter = ctx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.setValueAtTime(7000, time);
+          const gain = ctx.createGain(); gain.gain.setValueAtTime(trackId === 'openhat' ? 0.26 : 0.22, time); gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+          noise.connect(filter); filter.connect(gain); gain.connect(buses.drum); noise.start(time); noise.stop(time + dur + 0.01);
+        } else if (trackId === 'clap') {
+          [0, 0.012, 0.024].forEach(offset => {
+            const noise = ctx.createBufferSource(); noise.buffer = nBuf;
+            const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(1250, time + offset); filter.Q.value = 1.2;
+            const gain = ctx.createGain(); gain.gain.setValueAtTime(0.32, time + offset); gain.gain.exponentialRampToValueAtTime(0.001, time + offset + 0.12);
+            noise.connect(filter); filter.connect(gain); gain.connect(buses.drum); noise.start(time + offset); noise.stop(time + offset + 0.13);
+          });
+        } else if (trackId.startsWith('m_')) {
+          const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+          osc.type = mixer.synthWave || 'triangle';
+          osc.frequency.setValueAtTime(freq, time);
+          filter.type = 'lowpass'; filter.frequency.setValueAtTime(2400, time); filter.frequency.exponentialRampToValueAtTime(650, time + 0.22);
+          const rel = Math.max(0.08, mixer.synthRel || 0.28);
+          gain.gain.setValueAtTime(0.001, time); gain.gain.linearRampToValueAtTime(0.26, time + 0.01); gain.gain.exponentialRampToValueAtTime(0.001, time + rel);
+          osc.connect(filter); filter.connect(gain); gain.connect(buses.melody); osc.start(time); osc.stop(time + rel + 0.02);
+        } else if (trackId.startsWith('b_')) {
+          const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, time);
+          filter.type = 'lowpass'; filter.frequency.setValueAtTime(420, time); filter.frequency.exponentialRampToValueAtTime(140, time + 0.24);
+          gain.gain.setValueAtTime(0.34, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+          osc.connect(filter); filter.connect(gain); gain.connect(buses.bass); osc.start(time); osc.stop(time + 0.29);
+        }
+      }
+
+      // Live Spectrum Visualizer
+      function drawViz() {
+        const canvas = document.getElementById('vizCanvas');
+        const cctx = canvas.getContext('2d');
+        const data = new Uint8Array(analyser ? analyser.frequencyBinCount : 16);
+        function loop() {
+          requestAnimationFrame(loop);
+          cctx.clearRect(0, 0, canvas.width, canvas.height);
+          if (!analyser) return;
+          analyser.getByteFrequencyData(data);
+          const bars = 20;
+          const bw = canvas.width / bars;
+          for (let i = 0; i < bars; i++) {
+            const v = (data[i] || 0) / 255;
+            const h = Math.max(2, v * (canvas.height - 4));
+            cctx.fillStyle = v > 0.72 ? '#f43f5e' : (v > 0.42 ? '#22d3ee' : '#6366f1');
+            cctx.fillRect(i * bw + 1, canvas.height - h - 2, bw - 2, h);
+          }
+        }
+        loop();
+      }
+
+      // ---- Scheduler (supports Song Mode A->B->C->D) ----
+      let timerId = null, nextNoteTime = 0, schedStep = 0;
+
+      function isTrackAudible(trackId) {
+        const hasSolo = Object.values(ui.solo).some(Boolean);
+        return hasSolo ? !!ui.solo[trackId] : !ui.muted[trackId];
+      }
+
+      function scheduleStep(step, time) {
+        const currentPatKey = ui.songMode && R().songChain.length > 0
+          ? R().songChain[ui.songIndex % R().songChain.length]
+          : ui.activePattern;
+        const pat = R().patterns[currentPatKey];
+        const tracks = getTracks();
+
+        if (ui.metronome && step % 4 === 0) {
+          triggerMetronome(audioCtx, liveNodes.metro, time, step === 0);
+        }
+        tracks.forEach(t => {
+          if (pat && pat[t.id] && pat[t.id][step] && isTrackAudible(t.id)) {
+            triggerSound(audioCtx, liveNodes, noiseBuffer, t.id, t.freq, time, R().mixer);
+          }
+        });
+
+        const barSnap = ui.songIndex;
+        const patSnap = currentPatKey;
+        const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+        setTimeout(() => {
+          if (!ui.isPlaying) return;
+          ui.currentStep = step;
+          if (ui.songMode && ui.activePattern !== patSnap) {
+            ui.activePattern = patSnap;
+            updatePatButtons();
+            renderGrid();
+          }
+          highlightPlayhead(step);
+          if (ui.songMode) highlightSongBar(barSnap);
+        }, delayMs);
+      }
+
+      function scheduler() {
+        while (nextNoteTime < audioCtx.currentTime + 0.1) {
+          scheduleStep(schedStep, nextNoteTime);
+          const sixteenth = 60.0 / R().bpm / 4.0;
+          const swingOffset = (schedStep % 2 === 0 ? 1 : -1) * sixteenth * (R().swing / 100) * 0.65;
+          nextNoteTime += Math.max(0.03, sixteenth + swingOffset);
+          schedStep = (schedStep + 1) % STEPS;
+          if (schedStep === 0 && ui.songMode && R().songChain.length > 0) {
+            ui.songIndex = (ui.songIndex + 1) % R().songChain.length;
+          }
+        }
+        timerId = setTimeout(scheduler, 25);
+      }
+
+      function startPlay() {
+        ensureAudio();
+        if (ui.isPlaying) return;
+        ui.isPlaying = true;
+        schedStep = 0;
+        ui.songIndex = 0;
+        nextNoteTime = audioCtx.currentTime + 0.03;
+        document.getElementById('playBtn').textContent = '⏸ 一時停止';
+        document.getElementById('playBtn').classList.add('playing');
+        scheduler();
+      }
+
+      function stopPlay() {
+        ui.isPlaying = false;
+        if (timerId) clearTimeout(timerId);
+        timerId = null;
+        ui.currentStep = -1;
+        highlightPlayhead(-1);
+        highlightSongBar(-1);
+        document.getElementById('playBtn').textContent = '▶ 再生';
+        document.getElementById('playBtn').classList.remove('playing');
+      }
+
+      function highlightPlayhead(step) {
+        document.querySelectorAll('.step.playhead').forEach(el => el.classList.remove('playhead'));
+        document.querySelectorAll('.step-num.current').forEach(el => el.classList.remove('current'));
+        if (step >= 0) {
+          document.querySelectorAll(`.step[data-step="${step}"]`).forEach(el => el.classList.add('playhead'));
+          const num = document.querySelector(`.step-num[data-step="${step}"]`);
+          if (num) num.classList.add('current');
+        }
+      }
+
+      function highlightSongBar(idx) {
+        document.querySelectorAll('.song-block.current-bar').forEach(el => el.classList.remove('current-bar'));
+        if (idx >= 0) {
+          const el = document.querySelector(`.song-block[data-bar-idx="${idx}"]`);
+          if (el) el.classList.add('current-bar');
+        }
+      }
+
+      // ---- UI Renderers ----
       function renderRoomsBar() {
         const bar = document.getElementById('roomsBar');
         bar.innerHTML = '';
         ROOM_DEFS.forEach(def => {
           const d = roomsData[def.id];
           let count = 0;
-          TRACKS.forEach(t => d.patterns.A[t.id].forEach(v => { if (v) count++; }));
+          BASE_TRACKS.forEach(t => d.patterns.A[t.id].forEach(v => { if (v) count++; }));
           const btn = document.createElement('button');
           btn.className = 'room-card' + (ui.currentRoom === def.id ? ' active' : '');
           btn.innerHTML = `
@@ -771,12 +1305,39 @@
           nextUrl.searchParams.set('room', roomId);
           history.replaceState(null, '', nextUrl.toString());
         } catch {}
-        applyTransportUI();
-        renderRoomsBar();
-        renderGrid();
-        renderStems();
-        renderChat();
+        syncAllUI();
         connectRoomSSE(roomId);
+      }
+
+      function renderSongChain() {
+        const el = document.getElementById('songChain');
+        el.innerHTML = '';
+        R().songChain.forEach((pk, idx) => {
+          const chip = document.createElement('span');
+          chip.className = `song-block pat-${pk}`;
+          chip.dataset.barIdx = idx;
+          chip.innerHTML = `<span>${idx + 1}:${pk}</span><span class="rm" title="削除">×</span>`;
+          chip.querySelector('span:first-child').addEventListener('click', () => {
+            ui.activePattern = pk;
+            updatePatButtons();
+            renderGrid();
+          });
+          chip.querySelector('.rm').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (R().songChain.length <= 1) return;
+            R().songChain.splice(idx, 1);
+            renderSongChain(); saveLocalRooms();
+            fbRequest(ui.currentRoom, '/songChain', 'PUT', R().songChain);
+          });
+          el.appendChild(chip);
+        });
+      }
+
+      function updatePatButtons() {
+        document.querySelectorAll('[data-pat]').forEach(b => {
+          b.classList.toggle('btn-active', b.dataset.pat === ui.activePattern);
+        });
+        document.getElementById('barStatus').textContent = `表示中: パターン ${ui.activePattern}`;
       }
 
       function applyTransportUI() {
@@ -786,135 +1347,47 @@
         document.getElementById('swingVal').textContent = R().swing + '%';
       }
 
-      // ---- Web Audio Engine ----
-      let audioCtx = null, masterGain = null, noiseBuffer = null;
+      function applyMixerUI() {
+        const m = R().mixer;
+        const panLabel = v => v === 0 ? 'C' : (v < 0 ? `L${Math.round(-v * 100)}` : `R${Math.round(v * 100)}`);
+        document.getElementById('drumVol').value = Math.round(m.drumVol * 100);
+        document.getElementById('drumVolVal').textContent = Math.round(m.drumVol * 100) + '%';
+        document.getElementById('drumPan').value = Math.round(m.drumPan * 100);
+        document.getElementById('drumPanVal').textContent = panLabel(m.drumPan);
+        document.getElementById('busMuteDrum').classList.toggle('muted', !!m.drumMute);
 
-      function ensureAudio() {
-        if (!audioCtx) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          audioCtx = new Ctx();
-          masterGain = audioCtx.createGain();
-          masterGain.gain.value = ui.volume;
-          masterGain.connect(audioCtx.destination);
-          const bufferSize = audioCtx.sampleRate * 0.5;
-          noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-          const data = noiseBuffer.getChannelData(0);
-          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-        }
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-      }
+        document.getElementById('synthVol').value = Math.round(m.synthVol * 100);
+        document.getElementById('synthVolVal').textContent = Math.round(m.synthVol * 100) + '%';
+        document.getElementById('synthPan').value = Math.round(m.synthPan * 100);
+        document.getElementById('synthPanVal').textContent = panLabel(m.synthPan);
+        document.getElementById('synthWave').value = m.synthWave;
+        document.getElementById('synthRel').value = Math.round(m.synthRel * 100);
+        document.getElementById('synthRelVal').textContent = m.synthRel.toFixed(2) + 's';
+        document.getElementById('busMuteSynth').classList.toggle('muted', !!m.synthMute);
 
-      function triggerSound(ctx, dest, nBuf, trackId, freq, time) {
-        if (trackId === 'kick') {
-          const osc = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = 'sine'; osc.frequency.setValueAtTime(145, time); osc.frequency.exponentialRampToValueAtTime(42, time + 0.13);
-          gain.gain.setValueAtTime(0.95, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
-          osc.connect(gain); gain.connect(dest); osc.start(time); osc.stop(time + 0.25);
-        } else if (trackId === 'snare') {
-          const noise = ctx.createBufferSource(); noise.buffer = nBuf;
-          const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(1900, time);
-          const nGain = ctx.createGain(); nGain.gain.setValueAtTime(0.55, time); nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
-          noise.connect(filter); filter.connect(nGain); nGain.connect(dest); noise.start(time); noise.stop(time + 0.17);
-          const osc = ctx.createOscillator(), oGain = ctx.createGain();
-          osc.type = 'triangle'; osc.frequency.setValueAtTime(185, time); osc.frequency.exponentialRampToValueAtTime(95, time + 0.08);
-          oGain.gain.setValueAtTime(0.45, time); oGain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
-          osc.connect(oGain); oGain.connect(dest); osc.start(time); osc.stop(time + 0.11);
-        } else if (trackId === 'hihat' || trackId === 'openhat') {
-          const dur = trackId === 'openhat' ? 0.22 : 0.05;
-          const noise = ctx.createBufferSource(); noise.buffer = nBuf;
-          const filter = ctx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.setValueAtTime(7000, time);
-          const gain = ctx.createGain(); gain.gain.setValueAtTime(trackId === 'openhat' ? 0.26 : 0.22, time); gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
-          noise.connect(filter); filter.connect(gain); gain.connect(dest); noise.start(time); noise.stop(time + dur + 0.01);
-        } else if (trackId === 'clap') {
-          [0, 0.012, 0.024].forEach(offset => {
-            const noise = ctx.createBufferSource(); noise.buffer = nBuf;
-            const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(1250, time + offset); filter.Q.value = 1.2;
-            const gain = ctx.createGain(); gain.gain.setValueAtTime(0.32, time + offset); gain.gain.exponentialRampToValueAtTime(0.001, time + offset + 0.12);
-            noise.connect(filter); filter.connect(gain); gain.connect(dest); noise.start(time + offset); noise.stop(time + offset + 0.13);
-          });
-        } else if (trackId.startsWith('m_')) {
-          const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, time);
-          filter.type = 'lowpass'; filter.frequency.setValueAtTime(2400, time); filter.frequency.exponentialRampToValueAtTime(650, time + 0.22);
-          gain.gain.setValueAtTime(0.001, time); gain.gain.linearRampToValueAtTime(0.28, time + 0.01); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
-          osc.connect(filter); filter.connect(gain); gain.connect(dest); osc.start(time); osc.stop(time + 0.29);
-        } else if (trackId.startsWith('b_')) {
-          const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, time);
-          filter.type = 'lowpass'; filter.frequency.setValueAtTime(420, time); filter.frequency.exponentialRampToValueAtTime(140, time + 0.24);
-          gain.gain.setValueAtTime(0.34, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
-          osc.connect(filter); filter.connect(gain); gain.connect(dest); osc.start(time); osc.stop(time + 0.29);
-        }
-      }
+        document.getElementById('bassVol').value = Math.round(m.bassVol * 100);
+        document.getElementById('bassVolVal').textContent = Math.round(m.bassVol * 100) + '%';
+        document.getElementById('bassPan').value = Math.round(m.bassPan * 100);
+        document.getElementById('bassPanVal').textContent = panLabel(m.bassPan);
+        document.getElementById('busMuteBass').classList.toggle('muted', !!m.bassMute);
 
-      let timerId = null, nextNoteTime = 0, schedStep = 0;
-
-      function isTrackAudible(trackId) {
-        const hasSolo = Object.values(ui.solo).some(Boolean);
-        return hasSolo ? !!ui.solo[trackId] : !ui.muted[trackId];
-      }
-
-      function scheduleStep(step, time) {
-        const pat = R().patterns[ui.activePattern];
-        TRACKS.forEach(t => {
-          if (pat[t.id] && pat[t.id][step] && isTrackAudible(t.id)) {
-            triggerSound(audioCtx, masterGain, noiseBuffer, t.id, t.freq, time);
-          }
-        });
-        const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
-        setTimeout(() => {
-          if (!ui.isPlaying) return;
-          ui.currentStep = step;
-          highlightPlayhead(step);
-        }, delayMs);
-      }
-
-      function scheduler() {
-        while (nextNoteTime < audioCtx.currentTime + 0.1) {
-          scheduleStep(schedStep, nextNoteTime);
-          const sixteenth = 60.0 / R().bpm / 4.0;
-          const swingOffset = (schedStep % 2 === 0 ? 1 : -1) * sixteenth * (R().swing / 100) * 0.65;
-          nextNoteTime += Math.max(0.03, sixteenth + swingOffset);
-          schedStep = (schedStep + 1) % STEPS;
-        }
-        timerId = setTimeout(scheduler, 25);
-      }
-
-      function startPlay() {
-        ensureAudio();
-        if (ui.isPlaying) return;
-        ui.isPlaying = true;
-        schedStep = 0;
-        nextNoteTime = audioCtx.currentTime + 0.03;
-        document.getElementById('playBtn').textContent = '⏸ 一時停止';
-        document.getElementById('playBtn').classList.add('playing');
-        scheduler();
-      }
-
-      function stopPlay() {
-        ui.isPlaying = false;
-        if (timerId) clearTimeout(timerId);
-        timerId = null;
-        ui.currentStep = -1;
-        highlightPlayhead(-1);
-        document.getElementById('playBtn').textContent = '▶ 再生';
-        document.getElementById('playBtn').classList.remove('playing');
-      }
-
-      function highlightPlayhead(step) {
-        document.querySelectorAll('.step.playhead').forEach(el => el.classList.remove('playhead'));
-        document.querySelectorAll('.step-num.current').forEach(el => el.classList.remove('current'));
-        if (step >= 0) {
-          document.querySelectorAll(`.step[data-step="${step}"]`).forEach(el => el.classList.add('playhead'));
-          const num = document.querySelector(`.step-num[data-step="${step}"]`);
-          if (num) num.classList.add('current');
-        }
+        document.getElementById('fltFreq').value = m.fltFreq;
+        document.getElementById('fltFreqVal').textContent = Math.round(m.fltFreq) + 'Hz';
+        document.getElementById('fltQ').value = m.fltQ;
+        document.getElementById('fltQVal').textContent = Number(m.fltQ).toFixed(1);
+        document.getElementById('dlyMix').value = Math.round(m.dlyMix * 100);
+        document.getElementById('dlyMixVal').textContent = Math.round(m.dlyMix * 100) + '%';
+        document.getElementById('dlyFb').value = Math.round(m.dlyFb * 100);
+        document.getElementById('dlyFbVal').textContent = Math.round(m.dlyFb * 100) + '%';
+        document.getElementById('revMix').value = Math.round(m.revMix * 100);
+        document.getElementById('revMixVal').textContent = Math.round(m.revMix * 100) + '%';
       }
 
       function renderGrid() {
         const grid = document.getElementById('seqGrid');
         grid.innerHTML = '';
         const pat = R().patterns[ui.activePattern];
+        const tracks = getTracks();
 
         const hdr = document.createElement('div');
         hdr.className = 'seq-row seq-header';
@@ -924,10 +1397,10 @@
         grid.appendChild(hdr);
 
         let lastGroup = '';
-        const groupTitles = { drum: 'DRUMS / ビート', melody: 'SYNTH / メロディ (Cペンタトニック)', bass: 'BASS / ベース' };
+        const groupTitles = { drum: 'DRUMS / ビート', melody: 'SYNTH / メロディ', bass: 'BASS / ベース' };
         let activeCount = 0;
 
-        TRACKS.forEach(t => {
+        tracks.forEach(t => {
           if (t.group !== lastGroup) {
             const div = document.createElement('div');
             div.className = 'section-divider';
@@ -949,7 +1422,7 @@
           `;
           info.querySelector('.track-name').addEventListener('click', () => {
             ensureAudio();
-            triggerSound(audioCtx, masterGain, noiseBuffer, t.id, t.freq, audioCtx.currentTime);
+            triggerSound(audioCtx, liveNodes, noiseBuffer, t.id, t.freq, audioCtx.currentTime, R().mixer);
           });
           row.appendChild(info);
 
@@ -962,13 +1435,12 @@
             btn.dataset.step = s;
             btn.addEventListener('click', () => {
               ensureAudio();
+              pushUndo();
               const nextVal = !pat[t.id][s];
               pat[t.id][s] = nextVal;
-              if (nextVal) triggerSound(audioCtx, masterGain, noiseBuffer, t.id, t.freq, audioCtx.currentTime);
+              if (nextVal) triggerSound(audioCtx, liveNodes, noiseBuffer, t.id, t.freq, audioCtx.currentTime, R().mixer);
               btn.classList.toggle('active', nextVal);
-              updateActiveCount();
-              renderRoomsBar();
-              saveLocalRooms();
+              updateActiveCount(); renderRoomsBar(); saveLocalRooms();
               fbRequest(ui.currentRoom, `/patterns/${ui.activePattern}/${t.id}/${s}`, 'PUT', nextVal);
             });
             row.appendChild(btn);
@@ -986,42 +1458,53 @@
           });
         });
 
-        document.getElementById('activeNotesCount').textContent = `有効ステップ: ${activeCount}`;
+        document.getElementById('activeNotesCount').textContent = `有効: ${activeCount}`;
         if (ui.currentStep >= 0) highlightPlayhead(ui.currentStep);
       }
 
       function updateActiveCount() {
         const pat = R().patterns[ui.activePattern];
         let count = 0;
-        TRACKS.forEach(t => pat[t.id].forEach(v => { if (v) count++; }));
-        document.getElementById('activeNotesCount').textContent = `有効ステップ: ${count}`;
+        BASE_TRACKS.forEach(t => pat[t.id].forEach(v => { if (v) count++; }));
+        document.getElementById('activeNotesCount').textContent = `有効: ${count}`;
       }
 
       async function exportWav() {
-        const dur = (60 / R().bpm) * 4;
+        const bars = ui.songMode && R().songChain.length > 0 ? R().songChain : [ui.activePattern];
+        const barDur = (60 / R().bpm) * 4;
+        const totalDur = barDur * bars.length + 0.6;
         const sampleRate = 44100;
-        const offline = new OfflineAudioContext(2, Math.ceil(dur * sampleRate), sampleRate);
-        const dest = offline.createGain();
-        dest.gain.value = ui.volume;
-        dest.connect(offline.destination);
+        const offline = new OfflineAudioContext(2, Math.ceil(totalDur * sampleRate), sampleRate);
+        const buses = buildAudioGraph(offline, offline.destination, R().mixer, ui.volume);
+
         const nBuf = offline.createBuffer(1, sampleRate * 0.5, sampleRate);
         const nd = nBuf.getChannelData(0);
         for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-        const pat = R().patterns[ui.activePattern];
+
+        const tracks = getTracks();
         let tCursor = 0.02;
-        for (let s = 0; s < STEPS; s++) {
-          TRACKS.forEach(t => { if (pat[t.id][s] && isTrackAudible(t.id)) triggerSound(offline, dest, nBuf, t.id, t.freq, tCursor); });
-          const sixteenth = 60.0 / R().bpm / 4.0;
-          const swingOffset = (s % 2 === 0 ? 1 : -1) * sixteenth * (R().swing / 100) * 0.65;
-          tCursor += Math.max(0.03, sixteenth + swingOffset);
-        }
+        bars.forEach(pk => {
+          const pat = R().patterns[pk];
+          for (let s = 0; s < STEPS; s++) {
+            tracks.forEach(t => {
+              if (pat[t.id][s] && isTrackAudible(t.id)) {
+                triggerSound(offline, buses, nBuf, t.id, t.freq, tCursor, R().mixer);
+              }
+            });
+            const sixteenth = 60.0 / R().bpm / 4.0;
+            const swingOffset = (s % 2 === 0 ? 1 : -1) * sixteenth * (R().swing / 100) * 0.65;
+            tCursor += Math.max(0.03, sixteenth + swingOffset);
+          }
+        });
+
         const rendered = await offline.startRendering();
         const blob = audioBufferToWavBlob(rendered);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = `${ui.currentRoom}_${ui.activePattern}_${R().bpm}bpm.wav`;
+        a.href = url;
+        a.download = `${ui.currentRoom}_${ui.songMode ? 'song' : ui.activePattern}_${R().bpm}bpm.wav`;
         document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-        showToast('WAVファイルを書き出しました');
+        showToast(ui.songMode ? 'ソング全体をWAV書き出ししました' : 'WAVファイルを書き出しました');
       }
 
       function audioBufferToWavBlob(buffer) {
@@ -1075,29 +1558,24 @@
           `;
           list.appendChild(card);
         });
-
         list.querySelectorAll('[data-load-stem]').forEach(btn => {
           btn.addEventListener('click', () => {
             const st = R().stems.find(x => x.id === btn.dataset.loadStem);
             if (st && st.pattern) {
+              pushUndo();
               R().patterns[ui.activePattern] = normalizePatternMap(st.pattern);
               R().bpm = st.bpm;
               applyTransportUI(); renderRoomsBar(); renderGrid(); saveLocalRooms();
-              fbRequest(ui.currentRoom, '', 'PATCH', {
-                patterns: R().patterns,
-                transport: { bpm: R().bpm, swing: R().swing, sender: CLIENT_ID }
-              });
+              fbRequest(ui.currentRoom, '', 'PATCH', { patterns: R().patterns, transport: { bpm: R().bpm, swing: R().swing, sender: CLIENT_ID } });
               showToast(`「${st.name}」を復元しました`);
             }
           });
         });
-
         list.querySelectorAll('[data-del-stem]').forEach(btn => {
           btn.addEventListener('click', () => {
             const id = btn.dataset.delStem;
-            if (btn.dataset.type === 'audio') {
-              audioStems[ui.currentRoom] = audioStems[ui.currentRoom].filter(x => x.id !== id);
-            } else {
+            if (btn.dataset.type === 'audio') audioStems[ui.currentRoom] = audioStems[ui.currentRoom].filter(x => x.id !== id);
+            else {
               R().stems = R().stems.filter(x => x.id !== id);
               saveLocalRooms();
               fbRequest(ui.currentRoom, `/stems/${id}`, 'DELETE');
@@ -1112,16 +1590,12 @@
         const btn = document.getElementById('recordMicBtn');
         if (isRecording && mediaRecorder) {
           mediaRecorder.stop(); isRecording = false;
-          btn.textContent = '● マイク録音（ブラウザ）'; btn.classList.remove('btn-primary');
-          return;
+          btn.textContent = '● マイク録音（ブラウザ）'; btn.classList.remove('btn-primary'); return;
         }
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast('この環境ではマイク録音を利用できません'); return;
-        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('マイク録音を利用できません'); return; }
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          recChunks = [];
-          mediaRecorder = new MediaRecorder(stream);
+          recChunks = []; mediaRecorder = new MediaRecorder(stream);
           mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
           mediaRecorder.onstop = () => {
             const blob = new Blob(recChunks, { type: 'audio/webm' });
@@ -1132,14 +1606,11 @@
               version: 'local', note: note || 'このブラウザ内のみ', type: 'audio', url, createdAt: nowTime()
             });
             document.getElementById('stemCommentInput').value = '';
-            stream.getTracks().forEach(t => t.stop());
-            renderStems();
+            stream.getTracks().forEach(t => t.stop()); renderStems();
           };
           mediaRecorder.start(); isRecording = true;
           btn.textContent = '■ 録音停止'; btn.classList.add('btn-primary');
-        } catch {
-          showToast('マイクへのアクセスが許可されていません');
-        }
+        } catch { showToast('マイクへのアクセスが許可されていません'); }
       }
 
       const DRUM_PADS = [
@@ -1148,16 +1619,19 @@
         { key: 'c', track: 'hihat', label: 'Hi-Hat' },
         { key: 'v', track: 'clap', label: 'Clap' }
       ];
-      const SYNTH_PADS = [
-        { key: 'a', track: 'm_c4', label: 'C4', freq: 261.63 },
-        { key: 's', track: 'm_d4', label: 'D4', freq: 293.66 },
-        { key: 'd', track: 'm_e4', label: 'E4', freq: 329.63 },
-        { key: 'f', track: 'm_g4', label: 'G4', freq: 392.00 },
-        { key: 'g', track: 'm_a4', label: 'A4', freq: 440.00 },
-        { key: 'h', track: 'm_c5', label: 'C5', freq: 523.25 },
-        { key: 'j', track: 'b_f2', label: 'Bass F', freq: 87.31 },
-        { key: 'k', track: 'b_c2', label: 'Bass C', freq: 65.41 }
-      ];
+      function getSynthPads() {
+        const sc = SCALES[R().scale] || SCALES.pentatonic;
+        return [
+          { key: 'a', track: 'm_c4', label: sc.m_c4.label, freq: sc.m_c4.freq },
+          { key: 's', track: 'm_d4', label: sc.m_d4.label, freq: sc.m_d4.freq },
+          { key: 'd', track: 'm_e4', label: sc.m_e4.label, freq: sc.m_e4.freq },
+          { key: 'f', track: 'm_g4', label: sc.m_g4.label, freq: sc.m_g4.freq },
+          { key: 'g', track: 'm_a4', label: sc.m_a4.label, freq: sc.m_a4.freq },
+          { key: 'h', track: 'm_c5', label: sc.m_c5.label, freq: sc.m_c5.freq },
+          { key: 'j', track: 'b_f2', label: 'Bass F', freq: 87.31 },
+          { key: 'k', track: 'b_c2', label: 'Bass C', freq: 65.41 }
+        ];
+      }
 
       function renderPads() {
         const dg = document.getElementById('drumPadGrid');
@@ -1170,7 +1644,7 @@
           el.addEventListener('pointerdown', () => hitPad(p, el));
           dg.appendChild(el);
         });
-        SYNTH_PADS.forEach(p => {
+        getSynthPads().forEach(p => {
           const el = document.createElement('button');
           el.className = 'jam-pad'; el.dataset.key = p.key;
           el.innerHTML = `<span>${p.label}</span><span class="key-hint">Key: ${p.key.toUpperCase()}</span>`;
@@ -1181,10 +1655,8 @@
 
       function hitPad(pad, el) {
         ensureAudio();
-        triggerSound(audioCtx, masterGain, noiseBuffer, pad.track, pad.freq || 120, audioCtx.currentTime);
-        fbRequest(ui.currentRoom, '/jam', 'PUT', {
-          trackId: pad.track, freq: pad.freq || 120, key: pad.key, ts: Date.now(), sender: CLIENT_ID
-        });
+        triggerSound(audioCtx, liveNodes, noiseBuffer, pad.track, pad.freq || 120, audioCtx.currentTime, R().mixer);
+        fbRequest(ui.currentRoom, '/jam', 'PUT', { trackId: pad.track, freq: pad.freq || 120, key: pad.key, ts: Date.now(), sender: CLIENT_ID });
         if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 140); }
       }
 
@@ -1199,30 +1671,47 @@
       function escapeHtml(s) {
         return String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
       }
-
       function copyText(text, msg) {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
         } else fallbackCopy(text, msg);
       }
       function fallbackCopy(text, msg) {
-        const ta = document.createElement('textarea');
-        ta.value = text; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); } catch {}
-        ta.remove(); showToast(msg);
+        const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch {} ta.remove(); showToast(msg);
       }
-
       let toastTimer = null;
       function showToast(msg) {
-        const el = document.getElementById('toast');
-        el.textContent = msg; el.classList.add('show');
+        const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show');
         if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
       }
 
       // ---- Wire Events ----
       document.getElementById('playBtn').addEventListener('click', () => ui.isPlaying ? stopPlay() : startPlay());
       document.getElementById('stopBtn').addEventListener('click', stopPlay);
+      document.getElementById('undoBtn').addEventListener('click', doUndo);
+      document.getElementById('redoBtn').addEventListener('click', doRedo);
+
+      document.getElementById('songModeBtn').addEventListener('click', () => {
+        ui.songMode = !ui.songMode;
+        const b = document.getElementById('songModeBtn');
+        b.textContent = `ソングモード: ${ui.songMode ? 'ON' : 'OFF'}`;
+        b.classList.toggle('active', ui.songMode);
+        if (!ui.songMode) highlightSongBar(-1);
+      });
+
+      document.getElementById('metroBtn').addEventListener('click', () => {
+        ui.metronome = !ui.metronome;
+        document.getElementById('metroBtn').classList.toggle('btn-active', ui.metronome);
+      });
+
+      document.getElementById('addBarBtn').addEventListener('click', () => {
+        if (R().songChain.length >= 16) { showToast('最大16小節までです'); return; }
+        R().songChain.push(document.getElementById('addBarSelect').value);
+        renderSongChain(); saveLocalRooms();
+        fbRequest(ui.currentRoom, '/songChain', 'PUT', R().songChain);
+      });
 
       let transportTimer = null;
       function emitTransport() {
@@ -1231,11 +1720,10 @@
           fbRequest(ui.currentRoom, '/transport', 'PUT', { bpm: R().bpm, swing: R().swing, sender: CLIENT_ID });
         }, 80);
       }
-
       document.getElementById('bpmSlider').addEventListener('input', e => {
         R().bpm = Number(e.target.value);
         document.getElementById('bpmVal').textContent = R().bpm;
-        renderRoomsBar(); saveLocalRooms(); emitTransport();
+        updateLiveAudioGraph(); renderRoomsBar(); saveLocalRooms(); emitTransport();
       });
       document.getElementById('swingSlider').addEventListener('input', e => {
         R().swing = Number(e.target.value);
@@ -1246,20 +1734,61 @@
         const v = Number(e.target.value);
         ui.volume = v / 100;
         document.getElementById('volVal').textContent = v;
-        if (masterGain) masterGain.gain.value = ui.volume;
+        updateLiveAudioGraph();
+      });
+
+      // Mixer & FX Sync
+      let mixerTimer = null;
+      function emitMixer() {
+        updateLiveAudioGraph(); saveLocalRooms();
+        if (mixerTimer) clearTimeout(mixerTimer);
+        mixerTimer = setTimeout(() => {
+          fbRequest(ui.currentRoom, '/mixer', 'PUT', { ...R().mixer, sender: CLIENT_ID });
+        }, 90);
+      }
+      const bindMixerRange = (id, key, scale, fmtId, fmtFn) => {
+        document.getElementById(id).addEventListener('input', e => {
+          const val = Number(e.target.value) * scale;
+          R().mixer[key] = val;
+          document.getElementById(fmtId).textContent = fmtFn(val);
+          emitMixer();
+        });
+      };
+      const panFmt = v => v === 0 ? 'C' : (v < 0 ? `L${Math.round(-v * 100)}` : `R${Math.round(v * 100)}`);
+      bindMixerRange('drumVol', 'drumVol', 0.01, 'drumVolVal', v => Math.round(v * 100) + '%');
+      bindMixerRange('drumPan', 'drumPan', 0.01, 'drumPanVal', panFmt);
+      bindMixerRange('synthVol', 'synthVol', 0.01, 'synthVolVal', v => Math.round(v * 100) + '%');
+      bindMixerRange('synthPan', 'synthPan', 0.01, 'synthPanVal', panFmt);
+      bindMixerRange('synthRel', 'synthRel', 0.01, 'synthRelVal', v => v.toFixed(2) + 's');
+      bindMixerRange('bassVol', 'bassVol', 0.01, 'bassVolVal', v => Math.round(v * 100) + '%');
+      bindMixerRange('bassPan', 'bassPan', 0.01, 'bassPanVal', panFmt);
+      bindMixerRange('fltFreq', 'fltFreq', 1, 'fltFreqVal', v => Math.round(v) + 'Hz');
+      bindMixerRange('fltQ', 'fltQ', 1, 'fltQVal', v => Number(v).toFixed(1));
+      bindMixerRange('dlyMix', 'dlyMix', 0.01, 'dlyMixVal', v => Math.round(v * 100) + '%');
+      bindMixerRange('dlyFb', 'dlyFb', 0.01, 'dlyFbVal', v => Math.round(v * 100) + '%');
+      bindMixerRange('revMix', 'revMix', 0.01, 'revMixVal', v => Math.round(v * 100) + '%');
+
+      document.getElementById('synthWave').addEventListener('change', e => { R().mixer.synthWave = e.target.value; emitMixer(); });
+      document.getElementById('busMuteDrum').addEventListener('click', () => { R().mixer.drumMute = !R().mixer.drumMute; applyMixerUI(); emitMixer(); });
+      document.getElementById('busMuteSynth').addEventListener('click', () => { R().mixer.synthMute = !R().mixer.synthMute; applyMixerUI(); emitMixer(); });
+      document.getElementById('busMuteBass').addEventListener('click', () => { R().mixer.bassMute = !R().mixer.bassMute; applyMixerUI(); emitMixer(); });
+
+      document.getElementById('scaleSelect').addEventListener('change', e => {
+        R().scale = e.target.value;
+        renderGrid(); renderPads(); saveLocalRooms();
+        fbRequest(ui.currentRoom, '/scale', 'PUT', R().scale);
+        showToast('スケールを切り替えました');
       });
 
       document.getElementById('presetSelect').addEventListener('change', e => {
+        pushUndo();
         const p = PRESETS[e.target.value] || PRESETS.pop;
         R().bpm = p.bpm; R().swing = p.swing;
         R().patterns.A = clonePresetPattern(p.A);
         R().patterns.B = p.B ? clonePresetPattern(p.B) : clonePresetPattern(p.A);
         applyTransportUI(); renderRoomsBar(); renderGrid(); saveLocalRooms();
-        fbRequest(ui.currentRoom, '', 'PATCH', {
-          patterns: R().patterns,
-          transport: { bpm: R().bpm, swing: R().swing, sender: CLIENT_ID }
-        });
-        showToast('プリセットをクラウドに保存しました');
+        fbRequest(ui.currentRoom, '', 'PATCH', { patterns: R().patterns, transport: { bpm: R().bpm, swing: R().swing, sender: CLIENT_ID } });
+        showToast('プリセットを保存しました');
       });
 
       document.getElementById('wavExportBtn').addEventListener('click', exportWav);
@@ -1269,26 +1798,33 @@
         copyText(`${base}?room=${ui.currentRoom}`, `${ui.currentRoom.toUpperCase()} の共有URLをコピーしました`);
       });
 
-      document.getElementById('patABtn').addEventListener('click', () => {
-        ui.activePattern = 'A';
-        document.getElementById('patABtn').classList.add('btn-active');
-        document.getElementById('patBBtn').classList.remove('btn-active');
-        renderGrid();
+      document.querySelectorAll('[data-pat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          ui.activePattern = btn.dataset.pat;
+          updatePatButtons(); renderGrid();
+        });
       });
-      document.getElementById('patBBtn').addEventListener('click', () => {
-        ui.activePattern = 'B';
-        document.getElementById('patBBtn').classList.add('btn-active');
-        document.getElementById('patABtn').classList.remove('btn-active');
-        renderGrid();
+
+      document.getElementById('copyPatBtn').addEventListener('click', () => {
+        const idx = PAT_KEYS.indexOf(ui.activePattern);
+        const target = PAT_KEYS[(idx + 1) % PAT_KEYS.length];
+        pushUndo();
+        R().patterns[target] = JSON.parse(JSON.stringify(R().patterns[ui.activePattern]));
+        ui.activePattern = target;
+        updatePatButtons(); renderGrid(); saveLocalRooms();
+        fbRequest(ui.currentRoom, `/patterns/${target}`, 'PUT', R().patterns[target]);
+        showToast(`パターン ${PAT_KEYS[idx]} を ${target} にコピーしました`);
       });
 
       document.getElementById('clearBtn').addEventListener('click', () => {
+        pushUndo();
         R().patterns[ui.activePattern] = makeEmptyPattern();
         renderRoomsBar(); renderGrid(); saveLocalRooms();
         fbRequest(ui.currentRoom, `/patterns/${ui.activePattern}`, 'PUT', R().patterns[ui.activePattern]);
       });
 
       document.getElementById('randomBtn').addEventListener('click', () => {
+        pushUndo();
         const p = makeEmptyPattern();
         for (let i = 0; i < STEPS; i++) {
           if (i % 4 === 0 || (Math.random() < 0.16 && i % 2 === 0)) p.kick[i] = true;
@@ -1296,11 +1832,11 @@
           if (i % 2 === 0 || Math.random() < 0.25) p.hihat[i] = true;
           if (i === 4 || i === 12) p.clap[i] = true;
         }
-        const mIds = TRACKS.filter(t => t.group === 'melody').map(t => t.id);
+        const mIds = BASE_TRACKS.filter(t => t.group === 'melody').map(t => t.id);
         for (let i = 0; i < STEPS; i += 2) {
           if (Math.random() < 0.58) p[mIds[Math.floor(Math.random() * mIds.length)]][i] = true;
         }
-        const bIds = TRACKS.filter(t => t.group === 'bass').map(t => t.id);
+        const bIds = BASE_TRACKS.filter(t => t.group === 'bass').map(t => t.id);
         [0, 4, 8, 12].forEach(i => { p[bIds[Math.floor(Math.random() * bIds.length)]][i] = true; });
         R().patterns[ui.activePattern] = p;
         renderRoomsBar(); renderGrid(); saveLocalRooms();
@@ -1319,16 +1855,11 @@
       document.getElementById('bounceStemBtn').addEventListener('click', () => {
         const note = document.getElementById('stemCommentInput').value.trim();
         const stem = {
-          id: 'stem-' + Date.now(),
-          name: `パターン ${ui.activePattern}`,
-          author: userName,
-          version: `v${R().stems.length + 1}`,
-          note: note || `BPM ${R().bpm}`,
+          id: 'stem-' + Date.now(), name: `パターン ${ui.activePattern}`, author: userName,
+          version: `v${R().stems.length + 1}`, note: note || `BPM ${R().bpm}`,
           type: 'pattern', bpm: R().bpm,
           pattern: JSON.parse(JSON.stringify(R().patterns[ui.activePattern])),
-          createdAt: nowTime(),
-          createdMs: Date.now(),
-          sender: CLIENT_ID
+          createdAt: nowTime(), createdMs: Date.now(), sender: CLIENT_ID
         };
         R().stems.unshift(stem);
         document.getElementById('stemCommentInput').value = '';
@@ -1344,31 +1875,26 @@
         const text = input.value.trim();
         if (!text) return;
         const entry = { author: userName, text, ts: nowTime(), sender: CLIENT_ID };
-        R().chat.push(entry);
-        input.value = '';
+        R().chat.push(entry); input.value = '';
         renderChat(); saveLocalRooms();
         fbRequest(ui.currentRoom, '/chat', 'POST', entry);
       });
 
-      // Name Modal
       const nameModal = document.getElementById('nameModal');
       document.getElementById('nameBtn').addEventListener('click', () => {
-        document.getElementById('nameInput').value = userName;
-        nameModal.classList.add('open');
+        document.getElementById('nameInput').value = userName; nameModal.classList.add('open');
       });
       document.getElementById('nameCloseBtn').addEventListener('click', () => nameModal.classList.remove('open'));
       document.getElementById('nameSaveBtn').addEventListener('click', () => {
         const v = document.getElementById('nameInput').value.trim().slice(0, 24);
         if (v) {
-          userName = v;
-          safeSet('mmt_user_name', userName);
+          userName = v; safeSet('mmt_user_name', userName);
           document.getElementById('nameBtn').textContent = `表示名: ${userName}`;
           showToast('表示名を保存しました');
         }
         nameModal.classList.remove('open');
       });
 
-      // JSON / Backup Modal
       const jsonModal = document.getElementById('jsonModal');
       const jsonTextarea = document.getElementById('jsonTextarea');
       document.getElementById('jsonModalBtn').addEventListener('click', () => {
@@ -1391,35 +1917,43 @@
           if (ui.modalMode === 'backup') {
             ROOM_DEFS.forEach(def => {
               if (data[def.id] && data[def.id].patterns) {
-                roomsData[def.id] = data[def.id];
+                roomsData[def.id] = normalizeRoomFromCloud(data[def.id], def.id);
                 fbRequest(def.id, '', 'PATCH', {
-                  patterns: data[def.id].patterns,
-                  transport: { bpm: data[def.id].bpm, swing: data[def.id].swing, sender: CLIENT_ID }
+                  patterns: roomsData[def.id].patterns,
+                  mixer: roomsData[def.id].mixer,
+                  scale: roomsData[def.id].scale,
+                  songChain: roomsData[def.id].songChain,
+                  transport: { bpm: roomsData[def.id].bpm, swing: roomsData[def.id].swing, sender: CLIENT_ID }
                 });
               }
             });
-            showToast('全4部屋をクラウドに復元しました');
+            showToast('全4部屋を復元しました');
           } else {
             if (!data.patterns || !data.patterns.A) throw new Error('invalid');
-            roomsData[ui.currentRoom] = data;
+            roomsData[ui.currentRoom] = normalizeRoomFromCloud(data, ui.currentRoom);
             fbRequest(ui.currentRoom, '', 'PATCH', {
-              patterns: data.patterns,
-              transport: { bpm: data.bpm, swing: data.swing, sender: CLIENT_ID }
+              patterns: roomsData[ui.currentRoom].patterns,
+              mixer: roomsData[ui.currentRoom].mixer,
+              scale: roomsData[ui.currentRoom].scale,
+              songChain: roomsData[ui.currentRoom].songChain,
+              transport: { bpm: roomsData[ui.currentRoom].bpm, swing: roomsData[ui.currentRoom].swing, sender: CLIENT_ID }
             });
-            showToast('この部屋をクラウドに復元しました');
+            showToast('この部屋を復元しました');
           }
-          applyTransportUI(); renderRoomsBar(); renderGrid(); renderStems(); renderChat(); saveLocalRooms();
-          jsonModal.classList.remove('open');
-        } catch {
-          showToast('JSONの形式が正しくありません');
-        }
+          syncAllUI(); saveLocalRooms(); jsonModal.classList.remove('open');
+        } catch { showToast('JSONの形式が正しくありません'); }
       });
 
       document.addEventListener('keydown', e => {
         if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          e.shiftKey ? doRedo() : doUndo();
+          return;
+        }
         if (e.code === 'Space') { e.preventDefault(); ui.isPlaying ? stopPlay() : startPlay(); return; }
         const k = e.key.toLowerCase();
-        const pad = [...DRUM_PADS, ...SYNTH_PADS].find(p => p.key === k);
+        const pad = [...DRUM_PADS, ...getSynthPads()].find(p => p.key === k);
         if (pad) {
           const el = document.querySelector(`.jam-pad[data-key="${k}"]`);
           hitPad(pad, el);
@@ -1427,12 +1961,7 @@
       });
 
       // Init
-      applyTransportUI();
-      renderRoomsBar();
-      renderGrid();
-      renderStems();
-      renderPads();
-      renderChat();
+      syncAllUI();
       syncAllRoomCards().then(() => connectRoomSSE(ui.currentRoom));
     })();
   </script>
