@@ -503,6 +503,45 @@
       flex-shrink: 0;
     }
     .s1-note-handle:hover { background: rgba(255,255,255,0.68); }
+    .s1-note-vel-top {
+      position: absolute;
+      top: 0; left: 6px; right: 6px; height: 5px;
+      cursor: ns-resize;
+      z-index: 2;
+    }
+    .s1-note-vel-top:hover { background: rgba(253, 224, 71, 0.7); }
+    .s1-smart-box {
+      position: absolute;
+      border: 1px solid #60a5fa;
+      background: rgba(59, 130, 246, 0.22);
+      pointer-events: none;
+      z-index: 20;
+      border-radius: 2px;
+    }
+    .s1-vel-tip {
+      position: fixed;
+      background: #0f172a;
+      color: #fde047;
+      border: 1px solid #f59e0b;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .rand-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      padding: 3px 6px; background: var(--bg-2); border: 1px solid var(--border);
+      border-radius: 6px; font-size: 11px; color: var(--muted);
+    }
+    .rand-bar select, .rand-bar input { padding: 2px 5px; font-size: 11px; }
+    .tool-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .tool-seg button {
+      background: var(--bg); color: var(--muted); border: none; padding: 3px 8px;
+      font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .tool-seg button.active { background: var(--accent); color: #fff; }
     .s1-note-txt {
       flex: 1; font-size: 9px; font-weight: 700; color: rgba(255,255,255,0.95);
       padding: 0 2px; white-space: nowrap; overflow: hidden; pointer-events: none;
@@ -721,6 +760,10 @@
           <div class="editor-bar">
             <div class="topbar-group">
               <strong id="edTitle" style="font-size:12px;">トラックを選択してください</strong>
+              <div class="tool-seg" id="prToolSeg" title="ツール切替 (1: スマート / 2: ペン)">
+                <button type="button" data-tool="smart" class="active">↖ スマート</button>
+                <button type="button" data-tool="paint">✎ ペン</button>
+              </div>
               <select id="edNoteLen" title="音の長さ / グリッド精度">
                 <option value="0.25">64分音符</option>
                 <option value="0.5">32分音符</option>
@@ -732,21 +775,46 @@
               </select>
               <button class="btn btn-sm" id="edOctDownBtn">オクターブ -</button>
               <button class="btn btn-sm" id="edOctUpBtn">オクターブ +</button>
-              <select id="edKeyRoot" title="ランダム配置のキー">
-                <option value="C">C</option><option value="C#">C#</option><option value="D">D</option>
-                <option value="Eb">Eb</option><option value="E">E</option><option value="F">F</option>
-                <option value="F#">F#</option><option value="G">G</option><option value="Ab">Ab</option>
-                <option value="A">A</option><option value="Bb">Bb</option><option value="B">B</option>
-              </select>
-              <select id="edKeyScale" title="スケール">
-                <option value="major">Major</option>
-                <option value="minor">Minor</option>
-                <option value="penta">Penta</option>
-                <option value="min_penta">m-Penta</option>
-                <option value="dorian">Dorian</option>
-                <option value="phrygian">Phrygian</option>
-              </select>
-              <button class="btn btn-sm" id="edRandomBtn">ランダム</button>
+              <div class="rand-bar" id="edRandBar">
+                <select id="edKeyRoot" title="キー">
+                  <option value="C">C</option><option value="C#">C#</option><option value="D">D</option>
+                  <option value="Eb">Eb</option><option value="E">E</option><option value="F">F</option>
+                  <option value="F#">F#</option><option value="G">G</option><option value="Ab">Ab</option>
+                  <option value="A">A</option><option value="Bb">Bb</option><option value="B">B</option>
+                </select>
+                <select id="edKeyScale" title="スケール">
+                  <option value="major">Major</option>
+                  <option value="minor">Minor</option>
+                  <option value="dorian">Dorian</option>
+                  <option value="phrygian">Phrygian</option>
+                </select>
+                <select id="edRandMode" title="使用音">
+                  <option value="scale">キーの音</option>
+                  <option value="penta">ペンタトニック</option>
+                </select>
+                <span>音数</span>
+                <input type="number" id="edRandCount" min="1" max="64" value="8" style="width:44px;" title="配置する音数" />
+                <select id="edRandMinLen" title="最小音符">
+                  <option value="0.25">64分</option>
+                  <option value="0.5">32分</option>
+                  <option value="1" selected>16分</option>
+                  <option value="2">8分</option>
+                  <option value="4">4分</option>
+                  <option value="8">2分</option>
+                  <option value="16">全音</option>
+                </select>
+                <span>〜</span>
+                <select id="edRandMaxLen" title="最大音符">
+                  <option value="0.25">64分</option>
+                  <option value="0.5">32分</option>
+                  <option value="1">16分</option>
+                  <option value="2">8分</option>
+                  <option value="4" selected>4分</option>
+                  <option value="8">2分</option>
+                  <option value="16">全音</option>
+                </select>
+                <button class="btn btn-sm btn-primary" id="edRandomBtn">ランダム</button>
+              </div>
               <button class="btn btn-sm btn-danger" id="edClearBtn">クリア</button>
             </div>
             <div class="topbar-group">
@@ -1131,6 +1199,7 @@
         isPlaying: false,
         metronome: false,
         modalMode: 'backup',
+        prTool: 'smart',
         selectedNotes: new Set()
       };
 
@@ -1995,9 +2064,23 @@
         document.getElementById('edNoteLen').style.display = isNote ? 'inline-block' : 'none';
         document.getElementById('edOctDownBtn').style.display = isNote ? 'inline-flex' : 'none';
         document.getElementById('edOctUpBtn').style.display = isNote ? 'inline-flex' : 'none';
+        const toolSeg = document.getElementById('prToolSeg');
+        if (toolSeg) {
+          toolSeg.style.display = isNote ? 'inline-flex' : 'none';
+          toolSeg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.tool === ui.prTool));
+        }
+        const mCfg = R().master || {};
+        const randBar = document.getElementById('edRandBar');
+        if (randBar) randBar.style.display = isNote ? 'flex' : 'none';
         const krEl = document.getElementById('edKeyRoot'), ksEl = document.getElementById('edKeyScale');
-        if (krEl) { krEl.style.display = isNote ? 'inline-block' : 'none'; krEl.value = (R().master && R().master.keyRoot) || 'C'; }
-        if (ksEl) { ksEl.style.display = isNote ? 'inline-block' : 'none'; ksEl.value = (R().master && R().master.keyScale) || 'major'; }
+        const rmEl = document.getElementById('edRandMode'), rcEl = document.getElementById('edRandCount');
+        const rMinEl = document.getElementById('edRandMinLen'), rMaxEl = document.getElementById('edRandMaxLen');
+        if (krEl) krEl.value = mCfg.keyRoot || 'C';
+        if (ksEl) ksEl.value = mCfg.keyScale || 'major';
+        if (rmEl) rmEl.value = mCfg.randMode || 'scale';
+        if (rcEl) rcEl.value = mCfg.randCount || 8;
+        if (rMinEl) rMinEl.value = String(mCfg.randMinLen ?? 1);
+        if (rMaxEl) rMaxEl.value = String(mCfg.randMaxLen ?? 4);
 
         const oldS1 = document.getElementById('s1PrHost');
         if (oldS1) oldS1.style.display = 'none';
@@ -2065,7 +2148,9 @@
           const base = (tr.octave + 1) * 12; // e.g., C4..C6
           const top = base + 24;
           const totalRows = top - base + 1;
-          document.getElementById('edHint').textContent = `ドラッグで描画・移動 / 左右端で長さ調整 / ダブルクリック・右クリックで削除 / ↑↓←→で移動`;
+          document.getElementById('edHint').textContent = ui.prTool === 'smart'
+            ? `スマート: 空きドラッグ=範囲選択 / 空きWクリック=作成 / ノート上端=音量 / 左右端=伸縮 / Alt+ドラッグ=複製`
+            : `ペン: クリック・ドラッグでノート描画 / ノートWクリック・右クリック=削除`;
           if (!Array.isArray(clip.notes)) clip.notes = [];
 
           // Clear wrapper and mount Studio One container
@@ -2155,6 +2240,7 @@
           const canvas = document.createElement('div');
           canvas.className = 's1-canvas';
           canvas.style.height = `${totalRows * ROW_H}px`;
+          canvas.style.cursor = ui.prTool === 'smart' ? 'default' : 'crosshair';
 
           for (let m = top; m >= base; m--) {
             const semi = ((m % 12) + 12) % 12;
@@ -2179,9 +2265,7 @@
 
           const snapStep = (val) => Math.round(val / snap) * snap;
 
-          // Draw Note on Empty Canvas Drag (Studio One Draw feel, down to 64th note)
-          canvas.addEventListener('pointerdown', (e) => {
-            if (e.target.closest('.s1-note') || e.button !== 0) return;
+          const createNoteAtEvent = (e) => {
             ensureAudio();
             const rect = canvas.getBoundingClientRect();
             const stepW = rect.width / STEPS;
@@ -2222,6 +2306,66 @@
             };
             window.addEventListener('pointermove', onMove);
             window.addEventListener('pointerup', onUp);
+          };
+
+          // Smart Tool double-click on empty canvas creates a note
+          canvas.addEventListener('dblclick', (e) => {
+            if (e.target.closest('.s1-note') || ui.prTool !== 'smart') return;
+            createNoteAtEvent(e);
+          });
+
+          // Empty canvas pointerdown: Smart Tool = Box Select (Alt+Click draws), Paint Tool = Draw
+          canvas.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('.s1-note') || e.button !== 0) return;
+            if (ui.prTool === 'paint' || e.altKey) {
+              createNoteAtEvent(e);
+              return;
+            }
+            // Studio One Smart Tool: Rubber-band box selection
+            const rect = canvas.getBoundingClientRect();
+            const sx = e.clientX - rect.left;
+            const sy = e.clientY - rect.top;
+            const initialSel = e.shiftKey ? new Set(ui.selectedNotes) : new Set();
+            if (!e.shiftKey) ui.selectedNotes.clear();
+
+            const box = document.createElement('div');
+            box.className = 's1-smart-box';
+            canvas.appendChild(box);
+            let dragged = false;
+
+            const onMove = (ev) => {
+              const cx = Math.max(0, Math.min(rect.width, ev.clientX - rect.left));
+              const cy = Math.max(0, Math.min(rect.height, ev.clientY - rect.top));
+              if (Math.abs(cx - sx) > 3 || Math.abs(cy - sy) > 3) dragged = true;
+              const lx = Math.min(sx, cx), rx = Math.max(sx, cx);
+              const ty = Math.min(sy, cy), by = Math.max(sy, cy);
+              box.style.left = `${lx}px`;
+              box.style.top = `${ty}px`;
+              box.style.width = `${rx - lx}px`;
+              box.style.height = `${by - ty}px`;
+
+              const stepW = rect.width / STEPS;
+              ui.selectedNotes = new Set(initialSel);
+              clip.notes.forEach(n => {
+                const nl = n.step * stepW;
+                const nr = (n.step + (n.len || 1)) * stepW;
+                const nt = (top - n.pitch) * ROW_H;
+                const nb = nt + ROW_H;
+                if (nr >= lx && nl <= rx && nb >= ty && nt <= by) ui.selectedNotes.add(n);
+              });
+              canvas.querySelectorAll('.s1-note').forEach(nodeEl => {
+                nodeEl.classList.toggle('selected', ui.selectedNotes.has(nodeEl._noteRef));
+              });
+            };
+            const onUp = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              box.remove();
+              if (!dragged && !e.shiftKey) ui.selectedNotes.clear();
+              renderEditor();
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
           });
 
           // Render Notes with Move (X/Y), Left/Right Resize, Double-click/Right-click Delete
@@ -2239,7 +2383,40 @@
             el.style.width = `max(4px, ${(nLen / STEPS) * 100}%)`;
             el.style.opacity = String(0.45 + 0.55 * note.vel);
             el.title = `${midiLabel(note.pitch)} (${nLen}step) — ドラッグで移動 / 両端で長さ調整 / ダブルクリック・右クリックで削除`;
-            el.innerHTML = `<div class="s1-note-handle left"></div><span class="s1-note-txt">${midiLabel(note.pitch)}</span><div class="s1-note-handle right"></div>`;
+            el._noteRef = note;
+            el.innerHTML = `<div class="s1-note-vel-top" title="上下ドラッグで音量調整"></div><div class="s1-note-handle left"></div><span class="s1-note-txt">${midiLabel(note.pitch)}</span><div class="s1-note-handle right"></div>`;
+
+            // Smart Tool: Drag top edge of note vertically to adjust velocity
+            el.querySelector('.s1-note-vel-top').addEventListener('pointerdown', (e) => {
+              e.stopPropagation(); e.preventDefault(); pushUndo();
+              const startY = e.clientY;
+              const targets = ui.selectedNotes.has(note) ? Array.from(ui.selectedNotes) : [note];
+              const origVels = targets.map(n => n.vel ?? 0.85);
+              const tip = document.createElement('div');
+              tip.className = 's1-vel-tip';
+              tip.style.left = `${e.clientX + 10}px`;
+              tip.style.top = `${e.clientY - 22}px`;
+              tip.textContent = `Vel: ${Math.round((note.vel ?? 0.85) * 100)}%`;
+              document.body.appendChild(tip);
+              const onMove = (ev) => {
+                const dv = (startY - ev.clientY) / 90;
+                targets.forEach((n, idx) => { n.vel = Math.max(0.15, Math.min(1.0, origVels[idx] + dv)); });
+                el.style.opacity = String(0.45 + 0.55 * note.vel);
+                tip.style.left = `${ev.clientX + 10}px`;
+                tip.style.top = `${ev.clientY - 22}px`;
+                tip.textContent = `Vel: ${Math.round(note.vel * 100)}%`;
+              };
+              const onUp = () => {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                tip.remove();
+                ensureAudio();
+                playSynthNote(audioCtx, connectTrackBus(audioCtx, masterGraph.input, tr, false), tr, note.pitch, audioCtx.currentTime, 0.16, note.vel);
+                renderEditor(); pushRoomToCloud();
+              };
+              window.addEventListener('pointermove', onMove);
+              window.addEventListener('pointerup', onUp);
+            });
 
             // Right-click or Double-click deletes
             el.addEventListener('contextmenu', (e) => {
@@ -2257,31 +2434,55 @@
               renderEditor(); renderTimeline(); pushRoomToCloud();
             });
 
-            // Move Note (drag body up/down & left/right)
+            // Move Note (multi-select X/Y drag, Alt+Drag duplicates!)
             el.addEventListener('pointerdown', (e) => {
-              if (e.target.classList.contains('s1-note-handle') || e.button !== 0) return;
+              if (e.target.classList.contains('s1-note-handle') || e.target.classList.contains('s1-note-vel-top') || e.button !== 0) return;
               e.stopPropagation();
-              if (!e.shiftKey && !ui.selectedNotes.has(note)) {
+              if (e.shiftKey) {
+                if (ui.selectedNotes.has(note)) ui.selectedNotes.delete(note);
+                else ui.selectedNotes.add(note);
+              } else if (!ui.selectedNotes.has(note)) {
                 ui.selectedNotes.clear();
+                ui.selectedNotes.add(note);
               }
-              ui.selectedNotes.add(note);
               const startX = e.clientX, startY = e.clientY;
-              const origStep = note.step, origPitch = note.pitch;
+              const isDup = e.altKey;
+              let dragTargets = Array.from(ui.selectedNotes);
+              const origMap = dragTargets.map(n => ({ n, step: n.step, pitch: n.pitch }));
               const rect = canvas.getBoundingClientRect();
               const stepW = rect.width / STEPS;
-              let moved = false, lastPitch = origPitch;
+              let moved = false, lastPitch = note.pitch;
+              const elMap = new Map();
+              canvas.querySelectorAll('.s1-note').forEach(nodeEl => elMap.set(nodeEl._noteRef, nodeEl));
 
               const onMove = (ev) => {
                 const dx = ev.clientX - startX;
                 const dy = ev.clientY - startY;
                 if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-                  if (!moved) { pushUndo(); moved = true; }
-                  const ns = Math.max(0, Math.min(STEPS - note.len, snapStep(origStep + dx / stepW)));
-                  const np = Math.max(base, Math.min(top, origPitch - Math.round(dy / ROW_H)));
-                  note.step = ns; note.pitch = np;
-                  el.style.left = `${(ns / STEPS) * 100}%`;
-                  el.style.top = `${(top - np) * ROW_H + 1}px`;
-                  el.querySelector('.s1-note-txt').textContent = midiLabel(np);
+                  if (!moved) {
+                    pushUndo(); moved = true;
+                    if (isDup) {
+                      const copies = dragTargets.map(n => ({ ...n }));
+                      copies.forEach(c => clip.notes.push(c));
+                      ui.selectedNotes = new Set(copies);
+                      dragTargets = copies;
+                      origMap.forEach((o, i) => { o.n = copies[i]; });
+                    }
+                  }
+                  const dStep = snapStep(dx / stepW);
+                  const dPitch = -Math.round(dy / ROW_H);
+                  origMap.forEach(({ n, step, pitch }) => {
+                    n.step = Math.max(0, Math.min(STEPS - n.len, Number((step + dStep).toFixed(2))));
+                    n.pitch = Math.max(base, Math.min(top, pitch + dPitch));
+                    const nodeEl = elMap.get(n);
+                    if (nodeEl) {
+                      nodeEl.style.left = `${(n.step / STEPS) * 100}%`;
+                      nodeEl.style.top = `${(top - n.pitch) * ROW_H + 1}px`;
+                      nodeEl.querySelector('.s1-note-txt').textContent = midiLabel(n.pitch);
+                    }
+                  });
+                  const primary = origMap[0] && origMap.find(o => o.n === note || o.n.pitch === note.pitch + dPitch);
+                  const np = Math.max(base, Math.min(top, (origMap.find(o => o.pitch === note.pitch)?.pitch ?? note.pitch) + dPitch));
                   if (np !== lastPitch) {
                     lastPitch = np;
                     ensureAudio();
@@ -2755,6 +2956,33 @@
         R().master.keyScale = e.target.value;
         pushRoomToCloud();
       });
+      document.getElementById('edRandMode').addEventListener('change', e => {
+        if (!R().master) R().master = {};
+        R().master.randMode = e.target.value;
+        pushRoomToCloud();
+      });
+      document.getElementById('edRandCount').addEventListener('change', e => {
+        if (!R().master) R().master = {};
+        R().master.randCount = Math.max(1, Math.min(64, Number(e.target.value) || 8));
+        pushRoomToCloud();
+      });
+      document.getElementById('edRandMinLen').addEventListener('change', e => {
+        if (!R().master) R().master = {};
+        R().master.randMinLen = Number(e.target.value) || 1;
+        pushRoomToCloud();
+      });
+      document.getElementById('edRandMaxLen').addEventListener('change', e => {
+        if (!R().master) R().master = {};
+        R().master.randMaxLen = Number(e.target.value) || 4;
+        pushRoomToCloud();
+      });
+      document.querySelectorAll('#prToolSeg button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          ui.prTool = btn.dataset.tool;
+          renderEditor();
+          showToast(ui.prTool === 'smart' ? 'スマートツール' : 'ペンツール');
+        });
+      });
       document.getElementById('edClearBtn').addEventListener('click', () => {
         const tr = selTrack(); if (!tr || tr.type === 'audio') return;
         pushUndo();
@@ -2777,25 +3005,47 @@
         } else {
           const keyRoot = document.getElementById('edKeyRoot').value || 'C';
           const keyScale = document.getElementById('edKeyScale').value || 'major';
+          const randMode = document.getElementById('edRandMode').value || 'scale';
+          const targetCount = Math.max(1, Math.min(64, Number(document.getElementById('edRandCount').value) || 8));
+          const rawA = Number(document.getElementById('edRandMinLen').value) || 1;
+          const rawB = Number(document.getElementById('edRandMaxLen').value) || 4;
+          const minLen = Math.min(rawA, rawB);
+          const maxLen = Math.max(rawA, rawB);
+          const allLens = [0.25, 0.5, 1, 2, 4, 8, 16];
+          const lenPool = allLens.filter(v => v >= minLen && v <= maxLen);
           const rootSemi = NOTE_INDEX[keyRoot] ?? 0;
-          const ivs = KEY_SCALES[keyScale] || KEY_SCALES.major;
+          const isMinorish = keyScale === 'minor' || keyScale === 'dorian' || keyScale === 'phrygian';
+          const ivs = randMode === 'penta'
+            ? (isMinorish ? KEY_SCALES.min_penta : KEY_SCALES.penta)
+            : (KEY_SCALES[keyScale] || KEY_SCALES.major);
+
           const base = (tr.octave + 1) * 12;
           const pool = [];
           for (let m = base; m <= base + 24; m++) {
             if (ivs.includes((((m - rootSemi) % 12) + 12) % 12)) pool.push(m);
           }
-          const gridLen = Number(document.getElementById('edNoteLen').value) || 2;
-          const stepInc = Math.max(0.25, Math.min(4, gridLen));
-          const notes = [];
-          for (let s = 0; s < STEPS; s += stepInc) {
-            if (Math.random() < (stepInc < 1 ? 0.42 : 0.68)) {
-              const p = pool[Math.floor(Math.random() * pool.length)];
-              const len = Math.max(0.25, Math.min(STEPS - s, stepInc));
-              notes.push({ pitch: p, step: Number(s.toFixed(2)), len, vel: Number((0.65 + Math.random() * 0.35).toFixed(2)) });
-            }
+
+          // Build candidate grid slots snapped to minLen
+          const slots = [];
+          for (let s = 0; s < STEPS; s += minLen) slots.push(Number(s.toFixed(2)));
+          // Shuffle slots so notes distribute organically across the bar
+          for (let i = slots.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [slots[i], slots[j]] = [slots[j], slots[i]];
           }
+
+          const notes = [];
+          for (let i = 0; i < targetCount; i++) {
+            const step = slots[i % slots.length];
+            const validLens = lenPool.filter(l => step + l <= STEPS);
+            const len = validLens.length ? validLens[Math.floor(Math.random() * validLens.length)] : Math.max(0.25, STEPS - step);
+            const pitch = pool[Math.floor(Math.random() * pool.length)];
+            notes.push({ pitch, step, len, vel: Number((0.65 + Math.random() * 0.35).toFixed(2)) });
+          }
+          notes.sort((a, b) => a.step - b.step || a.pitch - b.pitch);
           tr.clips[ui.selectedBar] = { notes };
-          showToast(`${keyRoot} ${keyScale} で ${notes.length} ノート配置しました`);
+          const modeLabel = randMode === 'penta' ? 'ペンタ' : 'キー';
+          showToast(`${keyRoot} ${keyScale} (${modeLabel}) で ${notes.length} 音配置しました`);
         }
         renderTimeline(); renderEditor(); pushRoomToCloud();
       });
@@ -2923,6 +3173,8 @@
         const clip = tr.clips && tr.clips[ui.selectedBar];
         if (!clip || !Array.isArray(clip.notes) || ui.selectedNotes.size === 0) return;
 
+        if (e.key === '1') { ui.prTool = 'smart'; renderEditor(); showToast('スマートツール'); return; }
+        if (e.key === '2') { ui.prTool = 'paint'; renderEditor(); showToast('ペンツール'); return; }
         if (e.key === 'Delete' || e.key === 'Backspace') {
           e.preventDefault(); pushUndo();
           clip.notes = clip.notes.filter(n => !ui.selectedNotes.has(n));
