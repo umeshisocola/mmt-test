@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Music Make Together — 4部屋クラウド作曲スタジオ</title>
+  <style>
+    :root {
+      --bg: #0e1017;
+      --surface: #161924;
+      --surface-2: #1e2230;
+      --border: #2a3042;
+      --text: #eef1f8;
+      --muted: #8b95ad;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --drum: #f43f5e;
+      --melody: #22d3ee;
+      --bass: #f59e0b;
+      --green: #10b981;
+      --radius: 10px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: radial-gradient(circle at top right, #181c2e 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+
+    .app { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+    .header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 18px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow); margin-bottom: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--melody));
+      display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff; flex-shrink: 0;
+    }
+    .brand h1 { font-size: 1.06rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 0.74rem; color: var(--muted); }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 999px; font-size: 0.75rem; color: var(--text);
+    }
+    .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--bass); }
+    .dot-live.cloud { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot-live.err { background: var(--drum); box-shadow: 0 0 8px var(--drum); }
+
+    /* 4 Fixed Room Switcher */
+    .rooms-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 720px) {
+      .rooms-bar { grid-template-columns: repeat(2, 1fr); }
+    }
+    .room-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .room-card:hover { border-color: #4f5878; background: var(--surface-2); }
+    .room-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(34, 211, 238, 0.10));
+      box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.35);
+    }
+    .room-card-title { font-size: 0.88rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+    .room-card-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .room-badge {
+      font-size: 0.66rem; padding: 1px 6px; border-radius: 999px;
+      background: var(--bg); color: var(--muted); border: 1px solid var(--border);
+    }
+    .room-card.active .room-badge { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    button, select, input[type="text"], input[type="number"] {
+      font-family: inherit; font-size: 0.82rem; color: var(--text);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); cursor: pointer; transition: all 0.15s ease;
+      font-weight: 600; white-space: nowrap;
+    }
+    .btn:hover { border-color: #454e6b; background: #252a3b; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-play { background: var(--green); border-color: var(--green); color: #062118; min-width: 90px; }
+    .btn-play.playing { background: var(--drum); border-color: var(--drum); color: #fff; }
+    .btn-sm { padding: 4px 9px; font-size: 0.74rem; border-radius: 6px; }
+    .btn-active { background: rgba(99, 102, 241, 0.25); border-color: var(--accent); color: #c7d2fe; }
+
+    select, input[type="text"] {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+    .transport {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 11px 15px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px;
+    }
+    .transport-group { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .control-field { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); }
+    .control-field strong { color: var(--text); font-variant-numeric: tabular-nums; min-width: 28px; text-align: right; }
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; width: 76px; }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 8px 14px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease; font-size: 0.83rem;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { background: var(--surface-2); border-color: var(--accent); color: var(--text); }
+
+    .panel {
+      display: none; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+    }
+    .panel.active { display: block; }
+
+    .seq-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .seq-scroll { overflow-x: auto; padding-bottom: 6px; }
+    .seq-grid { min-width: 760px; display: flex; flex-direction: column; gap: 5px; }
+    .seq-row { display: grid; grid-template-columns: 158px repeat(16, minmax(30px, 1fr)); gap: 4px; align-items: center; }
+
+    .seq-header .step-num { text-align: center; font-size: 0.68rem; color: var(--muted); padding: 2px 0; border-radius: 4px; font-variant-numeric: tabular-nums; }
+    .seq-header .step-num.beat { color: var(--text); font-weight: 700; }
+    .seq-header .step-num.current { background: var(--accent); color: #fff; }
+
+    .track-info {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; padding: 4px 8px; background: var(--surface-2);
+      border-radius: 6px; border-left: 3px solid var(--muted);
+    }
+    .track-info.drum { border-left-color: var(--drum); }
+    .track-info.melody { border-left-color: var(--melody); }
+    .track-info.bass { border-left-color: var(--bass); }
+    .track-name { font-size: 0.78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .track-btns { display: flex; align-items: center; gap: 3px; }
+
+    .mini-btn {
+      width: 21px; height: 21px; border-radius: 4px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); font-size: 0.66rem; font-weight: 700;
+      cursor: pointer; display: grid; place-items: center;
+    }
+    .mini-btn.muted { background: var(--drum); border-color: var(--drum); color: #fff; }
+    .mini-btn.solo { background: var(--bass); border-color: var(--bass); color: #1c1302; }
+
+    .step {
+      height: 29px; border-radius: 5px; border: 1px solid #24293a; background: #12151f;
+      cursor: pointer; transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease; position: relative;
+    }
+    .step.beat-start { border-left-color: #3a425b; }
+    .step:hover { border-color: #5b6588; background: #1c2030; }
+    .step.active.drum { background: linear-gradient(180deg, #fb7185, #e11d48); border-color: #fda4af; box-shadow: 0 0 8px rgba(244, 63, 94, 0.35); }
+    .step.active.melody { background: linear-gradient(180deg, #67e8f9, #0891b2); border-color: #a5f3fc; box-shadow: 0 0 8px rgba(34, 211, 238, 0.35); }
+    .step.active.bass { background: linear-gradient(180deg, #fbbf24, #d97706); border-color: #fde68a; box-shadow: 0 0 8px rgba(245, 158, 11, 0.35); }
+    .step.playhead { outline: 2px solid #fff; outline-offset: -2px; filter: brightness(1.22); }
+
+    .section-divider { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 6px 2px 2px; }
+
+    .note-box {
+      margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+      background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.28);
+      font-size: 0.78rem; color: #cbd5f5; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    .stem-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+    .stem-list { display: flex; flex-direction: column; gap: 8px; }
+    .stem-card {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .stem-title { font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 0.68rem; padding: 2px 6px; border-radius: 999px; background: rgba(34, 211, 238, 0.16); color: var(--melody); font-weight: 700; }
+    .badge-warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .stem-sub { font-size: 0.74rem; color: var(--muted); }
+
+    .jam-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+    @media (max-width: 820px) { .jam-layout { grid-template-columns: 1fr; } }
+
+    .pad-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .jam-pad {
+      height: 76px; border-radius: 10px; border: 1px solid var(--border);
+      background: linear-gradient(180deg, #212636, #171a26); color: var(--text);
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; font-weight: 700; font-size: 0.82rem; transition: transform 0.06s ease, border-color 0.08s ease; user-select: none;
+    }
+    .jam-pad span.key-hint { font-size: 0.68rem; color: var(--muted); font-weight: 500; }
+    .jam-pad.hit { transform: scale(0.95); border-color: var(--accent); background: linear-gradient(180deg, var(--accent), #4338ca); color: #fff; }
+    .jam-pad.drum-pad.hit { border-color: var(--drum); background: linear-gradient(180deg, var(--drum), #be123c); }
+
+    .chat-box { display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; height: 290px; overflow: hidden; }
+    .chat-log { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .chat-msg { background: var(--surface-2); padding: 7px 10px; border-radius: 8px; font-size: 0.78rem; }
+    .chat-msg strong { margin-right: 6px; color: var(--melody); }
+    .chat-msg .ts { color: var(--muted); font-size: 0.68rem; float: right; }
+    .chat-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--border); background: var(--surface); }
+    .chat-form input { flex: 1; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #1f2536; color: #fff;
+      border: 1px solid var(--accent); padding: 10px 14px; border-radius: 9px;
+      font-size: 0.82rem; box-shadow: var(--shadow); opacity: 0; transform: translateY(10px);
+      pointer-events: none; transition: all 0.2s ease; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(5, 7, 12, 0.72);
+      place-items: center; z-index: 90; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: 100%; max-width: 560px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; padding: 18px; box-shadow: var(--shadow);
+    }
+    .modal h3 { font-size: 1rem; margin-bottom: 8px; }
+    .modal textarea {
+      width: 100%; height: 150px; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.74rem; margin: 8px 0 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo">♫</div>
+        <div>
+          <h1>Music Make Together</h1>
+          <div class="brand-sub">4部屋クラウド自動保存・リアルタイム共同作曲スタジオ</div>
+        </div>
+        <div class="status-pill">
+          <span class="dot-live" id="connDot"></span>
+          <span id="connLabel">クラウド接続中…</span>
+        </div>
+      </div>
+      <div class="transport-group">
+        <button class="btn btn-sm" id="nameBtn">表示名: Guest</button>
+        <button class="btn btn-sm" id="backupBtn">全4部屋バックアップ</button>
+        <button class="btn btn-sm btn-primary" id="copyRoomBtn">この部屋のURLをコピー</button>
+      </div>
+    </header>
+
+    <!-- 4 Fixed Composition Rooms -->
+    <section class="rooms-bar" id="roomsBar"></section>
+
+    <section class="transport">
+      <div class="transport-group">
+        <button class="btn btn-play" id="playBtn">▶ 再生</button>
+        <button class="btn btn-sm" id="stopBtn">■ 停止</button>
+        <div class="control-field">
+          <span>BPM</span>
+          <input type="range" id="bpmSlider" min="65" max="175" value="110" />
+          <strong id="bpmVal">110</strong>
+        </div>
+        <div class="control-field">
+          <span>スウィング</span>
+          <input type="range" id="swingSlider" min="0" max="45" value="8" />
+          <strong id="swingVal">8%</strong>
+        </div>
+        <div class="control-field">
+          <span>音量</span>
+          <input type="range" id="volSlider" min="0" max="100" value="75" />
+          <strong id="volVal">75</strong>
+        </div>
+      </div>
+      <div class="transport-group">
+        <select id="presetSelect" aria-label="プリセット">
+          <option value="pop">Pop Groove</option>
+          <option value="lofi">Lo-Fi Chill</option>
+          <option value="funk">Funky Beat</option>
+          <option value="empty">空のパターン</option>
+        </select>
+        <button class="btn btn-sm" id="wavExportBtn">WAV書き出し</button>
+        <button class="btn btn-sm" id="jsonModalBtn">この部屋JSON</button>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="sequencer">1. 共同シーケンサー</button>
+      <button class="tab-btn" data-tab="stems">2. 履歴・マイク録音</button>
+      <button class="tab-btn" data-tab="jam">3. リアルタイム合奏パッド</button>
+    </nav>
+
+    <section class="panel active" id="tab-sequencer">
+      <div class="seq-toolbar">
+        <div class="transport-group">
+          <button class="btn btn-sm btn-active" id="patABtn">パターン A</button>
+          <button class="btn btn-sm" id="patBBtn">パターン B</button>
+          <button class="btn btn-sm" id="randomBtn">ランダム生成</button>
+          <button class="btn btn-sm" id="clearBtn">全消去</button>
+        </div>
+        <div class="control-field">
+          <span>操作: クリックでON/OFF ・ <strong>Space</strong> で再生/停止</span>
+        </div>
+      </div>
+      <div class="seq-scroll"><div class="seq-grid" id="seqGrid"></div></div>
+      <div class="note-box">
+        <span>4つの部屋は <strong>Firebase Realtime Database</strong> に自動保存され、URL を開くだけで離れた友だちと設定ゼロでリアルタイム同期されます。</span>
+        <span id="activeNotesCount">有効ステップ: 0</span>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-stems">
+      <div class="stem-actions">
+        <button class="btn btn-primary" id="bounceStemBtn">＋ 今のシーケンサーを履歴に保存</button>
+        <button class="btn" id="recordMicBtn">● マイク録音（ブラウザ）</button>
+        <input type="text" id="stemCommentInput" placeholder="メモ（例: サビ案、ドラム差し替え）" style="min-width:240px;" />
+      </div>
+      <div class="stem-list" id="stemList"></div>
+    </section>
+
+    <section class="panel" id="tab-jam">
+      <div class="jam-layout">
+        <div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">ドラムパッド（キー: Z / X / C / V）</div>
+          <div class="pad-grid" id="drumPadGrid"></div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">シンセパッド（キー: A / S / D / F / G / H / J / K）</div>
+          <div class="pad-grid" id="synthPadGrid"></div>
+        </div>
+        <div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">この部屋のチャット</div>
+          <div class="chat-box">
+            <div class="chat-log" id="chatLog"></div>
+            <form class="chat-form" id="chatForm">
+              <input type="text" id="chatInput" placeholder="メッセージを送る…" autocomplete="off" />
+              <button class="btn btn-sm btn-primary" type="submit">送信</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- JSON / Backup Modal -->
+  <div class="modal-backdrop" id="jsonModal">
+    <div class="modal">
+      <h3 id="jsonModalTitle">JSON 共有 / 復元</h3>
+      <p style="font-size:0.78rem; color:var(--muted);">コピーして保存・共有したり、貼り付けて復元できます。</p>
+      <textarea id="jsonTextarea"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-sm" id="jsonImportBtn">読み込む</button>
+        <button class="btn btn-sm btn-primary" id="jsonCopyBtn">コピー</button>
+        <button class="btn btn-sm" id="jsonCloseBtn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Name Modal -->
+  <div class="modal-backdrop" id="nameModal">
+    <div class="modal">
+      <h3>表示名の変更</h3>
+      <p style="font-size:0.78rem; color:var(--muted);">チャットや履歴に残るあなたの名前を設定できます。</p>
+      <input type="text" id="nameInput" style="width:100%; margin:12px 0;" placeholder="例: Akito" />
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-sm btn-primary" id="nameSaveBtn">保存</button>
+        <button class="btn btn-sm" id="nameCloseBtn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const FIREBASE_DB_URL = 'https://music-make-together-default-rtdb.asia-southeast1.firebasedatabase.app';
+      const STEPS = 16;
+      const STORAGE_KEY = 'mmt_fb_4rooms_v1';
+      const CLIENT_ID = 'c-' + Math.random().toString(36).slice(2, 8);
+
+      const ROOM_DEFS = [
+        { id: 'room1', name: 'Room 1', desc: 'メイン作曲部屋', preset: 'pop' },
+        { id: 'room2', name: 'Room 2', desc: 'チル / Lo-Fi 部屋', preset: 'lofi' },
+        { id: 'room3', name: 'Room 3', desc: 'ファンク / ビート部屋', preset: 'funk' },
+        { id: 'room4', name: 'Room 4', desc: 'フリー / セッション', preset: 'empty' },
+      ];
+
+      const TRACKS = [
+        { id: 'kick', label: 'Kick', group: 'drum', freq: 120 },
+        { id: 'snare', label: 'Snare', group: 'drum', freq: 180 },
+        { id: 'hihat', label: 'Closed Hat', group: 'drum', freq: 8000 },
+        { id: 'openhat', label: 'Open Hat', group: 'drum', freq: 7200 },
+        { id: 'clap', label: 'Clap', group: 'drum', freq: 1200 },
+        { id: 'm_c5', label: 'Synth C5', group: 'melody', freq: 523.25 },
+        { id: 'm_a4', label: 'Synth A4', group: 'melody', freq: 440.00 },
+        { id: 'm_g4', label: 'Synth G4', group: 'melody', freq: 392.00 },
+        { id: 'm_e4', label: 'Synth E4', group: 'melody', freq: 329.63 },
+        { id: 'm_d4', label: 'Synth D4', group: 'melody', freq: 293.66 },
+        { id: 'm_c4', label: 'Synth C4', group: 'melody', freq: 261.63 },
+        { id: 'b_a2', label: 'Bass A2', group: 'bass', freq: 110.00 },
+        { id: 'b_g2', label: 'Bass G2', group: 'bass', freq: 98.00 },
+        { id: 'b_f2', label: 'Bass F2', group: 'bass', freq: 87.31 },
+        { id: 'b_c2', label: 'Bass C2', group: 'bass', freq: 65.41 },
+      ];
+
+      function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+      function safeSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+      let userName = safeGet('mmt_user_name') || 'Guest-' + CLIENT_ID.slice(2, 5).toUpperCase();
+      document.getElementById('nameBtn').textContent = `表示名: ${userName}`;
+
+      function makeEmptyPattern() {
+        const p = {};
+        TRACKS.forEach(t => { p[t.id] = Array(STEPS).fill(false); });
+        return p;
+      }
+
+      const PRESETS = {
+        pop: {
+          bpm: 110, swing: 8,
+          A: {
+            kick:[1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,0], snare:[0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            hihat:[1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1], openhat:[0,0,0,0, 0,0,0,1, 0,0,0,0, 0,0,0,0],
+            clap:[0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            m_c5:[0,0,1,0, 0,0,0,0, 0,0,1,0, 0,0,0,0], m_a4:[0,0,0,0, 0,0,1,0, 0,0,0,0, 0,0,1,0],
+            m_g4:[1,0,0,0, 0,0,0,0, 0,1,0,0, 1,0,0,0], m_e4:[0,0,0,0, 1,0,0,0, 1,0,0,0, 0,0,0,0],
+            m_d4:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,1,0,0], m_c4:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_a2:[0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0], b_g2:[0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,0],
+            b_f2:[0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,0,0], b_c2:[1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+          },
+          B: {
+            kick:[1,0,0,1, 0,0,1,0, 1,0,0,0, 1,0,1,0], snare:[0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+            hihat:[1,1,1,0, 1,1,1,0, 1,1,1,0, 1,0,1,0], openhat:[0,0,0,0, 0,0,0,0, 0,0,0,1, 0,0,0,1],
+            clap:[0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            m_c5:[1,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0], m_a4:[0,0,1,0, 0,0,0,0, 1,0,0,0, 0,0,1,0],
+            m_g4:[0,0,0,0, 1,0,0,0, 0,0,1,0, 0,0,0,0], m_e4:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,1,0,0],
+            m_d4:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0], m_c4:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_a2:[0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,0,0], b_g2:[0,0,0,0, 0,0,0,0, 1,0,0,0, 1,0,0,0],
+            b_f2:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0], b_c2:[1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+          }
+        },
+        lofi: {
+          bpm: 82, swing: 26,
+          A: {
+            kick:[1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0], snare:[0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            hihat:[1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0], openhat:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,1],
+            clap:[0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,0],
+            m_c5:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0], m_a4:[1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
+            m_g4:[0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,1,0], m_e4:[1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+            m_d4:[0,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0], m_c4:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_a2:[0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0], b_g2:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_f2:[0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,0], b_c2:[1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+          },
+          B: null
+        },
+        funk: {
+          bpm: 118, swing: 18,
+          A: {
+            kick:[1,0,0,1, 0,0,0,0, 1,0,1,0, 0,0,0,0], snare:[0,0,0,0, 1,0,0,1, 0,1,0,0, 1,0,0,0],
+            hihat:[1,1,1,1, 1,0,1,1, 1,1,1,0, 1,1,1,0], openhat:[0,0,0,0, 0,1,0,0, 0,0,0,1, 0,0,0,1],
+            clap:[0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            m_c5:[0,0,0,0, 0,0,0,1, 0,0,0,0, 0,0,0,0], m_a4:[0,0,1,0, 0,0,0,0, 0,0,1,0, 0,1,0,0],
+            m_g4:[1,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0], m_e4:[0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+            m_d4:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0], m_c4:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_a2:[0,0,0,0, 1,0,0,1, 0,0,0,0, 0,0,0,0], b_g2:[0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,1,0],
+            b_f2:[0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0], b_c2:[1,0,1,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+          },
+          B: null
+        },
+        empty: { bpm: 110, swing: 0, A: makeEmptyPattern(), B: makeEmptyPattern() }
+      };
+
+      function clonePresetPattern(raw) {
+        const out = makeEmptyPattern();
+        if (!raw) return out;
+        TRACKS.forEach(t => { if (raw[t.id]) out[t.id] = raw[t.id].map(Boolean); });
+        return out;
+      }
+
+      function nowTime() {
+        return new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function createDefaultRoomData(presetKey, label) {
+        const p = PRESETS[presetKey] || PRESETS.pop;
+        return {
+          bpm: p.bpm,
+          swing: p.swing,
+          patterns: {
+            A: clonePresetPattern(p.A),
+            B: p.B ? clonePresetPattern(p.B) : clonePresetPattern(p.A)
+          },
+          stems: [],
+          chat: [{ author: 'System', text: `${label} を開きました。`, ts: nowTime() }]
+        };
+      }
+
+      const roomsData = {};
+      ROOM_DEFS.forEach(def => { roomsData[def.id] = createDefaultRoomData(def.preset, def.name); });
+
+      function loadLocalRooms() {
+        try {
+          const raw = safeGet(STORAGE_KEY);
+          if (!raw) return;
+          const saved = JSON.parse(raw);
+          ROOM_DEFS.forEach(def => {
+            if (saved[def.id] && saved[def.id].patterns && saved[def.id].patterns.A) {
+              roomsData[def.id] = saved[def.id];
+            }
+          });
+        } catch {}
+      }
+
+      function saveLocalRooms() {
+        safeSet(STORAGE_KEY, JSON.stringify(roomsData));
+      }
+
+      loadLocalRooms();
+
+      const params = new URLSearchParams(location.search);
+      const initialRoom = ROOM_DEFS.some(r => r.id === params.get('room')) ? params.get('room') : 'room1';
+
+      const ui = {
+        currentRoom: initialRoom,
+        activePattern: 'A',
+        volume: 0.75,
+        muted: {},
+        solo: {},
+        isPlaying: false,
+        currentStep: -1,
+        modalMode: 'room'
+      };
+
+      const audioStems = { room1: [], room2: [], room3: [], room4: [] };
+
+      function R() { return roomsData[ui.currentRoom]; }
+
+      // ---- Firebase Realtime Database REST + SSE Sync ----
+      let fbSource = null;
+      let lastJamTs = Date.now();
+
+      function setStatus(cls, text) {
+        document.getElementById('connDot').className = 'dot-live ' + cls;
+        document.getElementById('connLabel').textContent = text;
+      }
+
+      async function fbRequest(roomId, subPath, method, body) {
+        try {
+          const url = `${FIREBASE_DB_URL}/rooms/${roomId}${subPath}.json`;
+          const res = await fetch(url, {
+            method,
+            headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+            body: body !== undefined ? JSON.stringify(body) : undefined
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch {
+          setStatus('err', 'クラウド接続エラー（再試行中）');
+          return null;
+        }
+      }
+
+      // Normalize Firebase arrays/objects safely
+      function normalizePatternMap(patMap) {
+        const out = makeEmptyPattern();
+        if (!patMap) return out;
+        TRACKS.forEach(t => {
+          const arr = patMap[t.id];
+          if (Array.isArray(arr)) {
+            out[t.id] = Array.from({ length: STEPS }, (_, i) => !!arr[i]);
+          } else if (arr && typeof arr === 'object') {
+            out[t.id] = Array.from({ length: STEPS }, (_, i) => !!arr[i]);
+          }
+        });
+        return out;
+      }
+
+      function normalizeRoomFromCloud(data, roomId) {
+        const def = ROOM_DEFS.find(d => d.id === roomId) || ROOM_DEFS[0];
+        const base = createDefaultRoomData(def.preset, def.name);
+        if (!data || !data.patterns) return base;
+        return {
+          bpm: (data.transport && typeof data.transport.bpm === 'number') ? data.transport.bpm : (data.bpm || base.bpm),
+          swing: (data.transport && typeof data.transport.swing === 'number') ? data.transport.swing : (data.swing || base.swing),
+          patterns: {
+            A: normalizePatternMap(data.patterns.A),
+            B: normalizePatternMap(data.patterns.B || data.patterns.A)
+          },
+          stems: data.stems && typeof data.stems === 'object'
+            ? Object.values(data.stems).filter(Boolean).sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0))
+            : [],
+          chat: data.chat && typeof data.chat === 'object'
+            ? Object.values(data.chat).filter(Boolean).slice(-100)
+            : base.chat
+        };
+      }
+
+      // Initial load of all 4 room summaries so cards show real cloud BPM/note counts
+      async function syncAllRoomCards() {
+        try {
+          const res = await fetch(`${FIREBASE_DB_URL}/rooms.json`);
+          if (!res.ok) return;
+          const all = await res.json();
+          if (!all) return;
+          ROOM_DEFS.forEach(def => {
+            if (all[def.id] && all[def.id].patterns) {
+              roomsData[def.id] = normalizeRoomFromCloud(all[def.id], def.id);
+            }
+          });
+          applyTransportUI();
+          renderRoomsBar();
+          renderGrid();
+          renderStems();
+          renderChat();
+          saveLocalRooms();
+        } catch {}
+      }
+
+      function connectRoomSSE(roomId) {
+        if (fbSource) { fbSource.close(); fbSource = null; }
+        setStatus('', `${roomId.toUpperCase()} 接続中…`);
+
+        fbRequest(roomId, '', 'GET').then(data => {
+          if (data && data.patterns) {
+            roomsData[roomId] = normalizeRoomFromCloud(data, roomId);
+            if (ui.currentRoom === roomId) {
+              applyTransportUI();
+              renderRoomsBar();
+              renderGrid();
+              renderStems();
+              renderChat();
+            }
+            saveLocalRooms();
+          } else {
+            // Seed default pattern into Firebase on first visit
+            const d = roomsData[roomId];
+            fbRequest(roomId, '', 'PATCH', {
+              transport: { bpm: d.bpm, swing: d.swing, sender: CLIENT_ID },
+              patterns: d.patterns
+            });
+          }
+        });
+
+        try {
+          fbSource = new EventSource(`${FIREBASE_DB_URL}/rooms/${roomId}.json`);
+          fbSource.addEventListener('open', () => {
+            const def = ROOM_DEFS.find(d => d.id === roomId);
+            setStatus('cloud', `${def.name} クラウド同期中`);
+          });
+          const onData = (e) => {
+            try {
+              const p = JSON.parse(e.data);
+              applyCloudEvent(roomId, p.path, p.data);
+            } catch {}
+          };
+          fbSource.addEventListener('put', onData);
+          fbSource.addEventListener('patch', onData);
+          fbSource.addEventListener('error', () => {
+            setStatus('err', '再接続中…');
+          });
+        } catch {
+          setStatus('err', 'クラウド接続エラー');
+        }
+      }
+
+      function applyCloudEvent(roomId, path, data) {
+        if (roomId !== ui.currentRoom || !path || data === undefined) return;
+        const room = R();
+
+        if (path === '/') {
+          if (!data || !data.patterns) return;
+          roomsData[roomId] = normalizeRoomFromCloud(data, roomId);
+          applyTransportUI(); renderRoomsBar(); renderGrid(); renderStems(); renderChat(); saveLocalRooms();
+          return;
+        }
+        const stepMatch = path.match(/^\/patterns\/([AB])\/([^/]+)\/(\d+)$/);
+        if (stepMatch) {
+          const [, pk, tid, sIdx] = stepMatch;
+          const idx = Number(sIdx);
+          if (room.patterns[pk] && room.patterns[pk][tid]) {
+            room.patterns[pk][tid][idx] = !!data;
+            if (ui.activePattern === pk) renderGrid();
+            renderRoomsBar(); saveLocalRooms();
+          }
+          return;
+        }
+        if (path === '/patterns' && data) {
+          room.patterns.A = normalizePatternMap(data.A);
+          room.patterns.B = normalizePatternMap(data.B || data.A);
+          renderRoomsBar(); renderGrid(); saveLocalRooms();
+          return;
+        }
+        if (path === '/transport' && data && data.sender !== CLIENT_ID) {
+          if (typeof data.bpm === 'number') room.bpm = data.bpm;
+          if (typeof data.swing === 'number') room.swing = data.swing;
+          applyTransportUI(); renderRoomsBar(); saveLocalRooms();
+          return;
+        }
+        if (path === '/jam' && data && data.sender !== CLIENT_ID && (data.ts || 0) > lastJamTs) {
+          lastJamTs = data.ts;
+          ensureAudio();
+          triggerSound(audioCtx, masterGain, noiseBuffer, data.trackId, data.freq || 120, audioCtx.currentTime);
+          const el = data.key ? document.querySelector(`.jam-pad[data-key="${data.key}"]`) : null;
+          if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 140); }
+          return;
+        }
+        if (path.startsWith('/chat/') && data && data.text && data.sender !== CLIENT_ID) {
+          room.chat.push(data);
+          renderChat(); saveLocalRooms();
+          return;
+        }
+        if (path.startsWith('/stems/')) {
+          const id = path.replace('/stems/', '');
+          if (data === null) {
+            room.stems = room.stems.filter(s => s.id !== id);
+            renderStems(); saveLocalRooms();
+          } else if (data && data.id && data.sender !== CLIENT_ID) {
+            if (!room.stems.some(s => s.id === data.id)) {
+              room.stems.unshift(data);
+              renderStems(); saveLocalRooms();
+            }
+          }
+        }
+      }
+
+      // ---- Rooms UI ----
+      function renderRoomsBar() {
+        const bar = document.getElementById('roomsBar');
+        bar.innerHTML = '';
+        ROOM_DEFS.forEach(def => {
+          const d = roomsData[def.id];
+          let count = 0;
+          TRACKS.forEach(t => d.patterns.A[t.id].forEach(v => { if (v) count++; }));
+          const btn = document.createElement('button');
+          btn.className = 'room-card' + (ui.currentRoom === def.id ? ' active' : '');
+          btn.innerHTML = `
+            <div class="room-card-title">
+              <span>${def.name}</span>
+              <span class="room-badge">${d.bpm} BPM</span>
+            </div>
+            <div class="room-card-sub">${def.desc} ・ ノート ${count}個</div>
+          `;
+          btn.addEventListener('click', () => switchRoom(def.id));
+          bar.appendChild(btn);
+        });
+      }
+
+      function switchRoom(roomId) {
+        if (ui.currentRoom === roomId) return;
+        ui.currentRoom = roomId;
+        try {
+          const nextUrl = new URL(location.href);
+          nextUrl.searchParams.set('room', roomId);
+          history.replaceState(null, '', nextUrl.toString());
+        } catch {}
+        applyTransportUI();
+        renderRoomsBar();
+        renderGrid();
+        renderStems();
+        renderChat();
+        connectRoomSSE(roomId);
+      }
+
+      function applyTransportUI() {
+        document.getElementById('bpmSlider').value = R().bpm;
+        document.getElementById('bpmVal').textContent = R().bpm;
+        document.getElementById('swingSlider').value = R().swing;
+        document.getElementById('swingVal').textContent = R().swing + '%';
+      }
+
+      // ---- Web Audio Engine ----
+      let audioCtx = null, masterGain = null, noiseBuffer = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = ui.volume;
+          masterGain.connect(audioCtx.destination);
+          const bufferSize = audioCtx.sampleRate * 0.5;
+          noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function triggerSound(ctx, dest, nBuf, trackId, freq, time) {
+        if (trackId === 'kick') {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(145, time); osc.frequency.exponentialRampToValueAtTime(42, time + 0.13);
+          gain.gain.setValueAtTime(0.95, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+          osc.connect(gain); gain.connect(dest); osc.start(time); osc.stop(time + 0.25);
+        } else if (trackId === 'snare') {
+          const noise = ctx.createBufferSource(); noise.buffer = nBuf;
+          const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(1900, time);
+          const nGain = ctx.createGain(); nGain.gain.setValueAtTime(0.55, time); nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
+          noise.connect(filter); filter.connect(nGain); nGain.connect(dest); noise.start(time); noise.stop(time + 0.17);
+          const osc = ctx.createOscillator(), oGain = ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(185, time); osc.frequency.exponentialRampToValueAtTime(95, time + 0.08);
+          oGain.gain.setValueAtTime(0.45, time); oGain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+          osc.connect(oGain); oGain.connect(dest); osc.start(time); osc.stop(time + 0.11);
+        } else if (trackId === 'hihat' || trackId === 'openhat') {
+          const dur = trackId === 'openhat' ? 0.22 : 0.05;
+          const noise = ctx.createBufferSource(); noise.buffer = nBuf;
+          const filter = ctx.createBiquadFilter(); filter.type = 'highpass'; filter.frequency.setValueAtTime(7000, time);
+          const gain = ctx.createGain(); gain.gain.setValueAtTime(trackId === 'openhat' ? 0.26 : 0.22, time); gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+          noise.connect(filter); filter.connect(gain); gain.connect(dest); noise.start(time); noise.stop(time + dur + 0.01);
+        } else if (trackId === 'clap') {
+          [0, 0.012, 0.024].forEach(offset => {
+            const noise = ctx.createBufferSource(); noise.buffer = nBuf;
+            const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.setValueAtTime(1250, time + offset); filter.Q.value = 1.2;
+            const gain = ctx.createGain(); gain.gain.setValueAtTime(0.32, time + offset); gain.gain.exponentialRampToValueAtTime(0.001, time + offset + 0.12);
+            noise.connect(filter); filter.connect(gain); gain.connect(dest); noise.start(time + offset); noise.stop(time + offset + 0.13);
+          });
+        } else if (trackId.startsWith('m_')) {
+          const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, time);
+          filter.type = 'lowpass'; filter.frequency.setValueAtTime(2400, time); filter.frequency.exponentialRampToValueAtTime(650, time + 0.22);
+          gain.gain.setValueAtTime(0.001, time); gain.gain.linearRampToValueAtTime(0.28, time + 0.01); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+          osc.connect(filter); filter.connect(gain); gain.connect(dest); osc.start(time); osc.stop(time + 0.29);
+        } else if (trackId.startsWith('b_')) {
+          const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, time);
+          filter.type = 'lowpass'; filter.frequency.setValueAtTime(420, time); filter.frequency.exponentialRampToValueAtTime(140, time + 0.24);
+          gain.gain.setValueAtTime(0.34, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+          osc.connect(filter); filter.connect(gain); gain.connect(dest); osc.start(time); osc.stop(time + 0.29);
+        }
+      }
+
+      let timerId = null, nextNoteTime = 0, schedStep = 0;
+
+      function isTrackAudible(trackId) {
+        const hasSolo = Object.values(ui.solo).some(Boolean);
+        return hasSolo ? !!ui.solo[trackId] : !ui.muted[trackId];
+      }
+
+      function scheduleStep(step, time) {
+        const pat = R().patterns[ui.activePattern];
+        TRACKS.forEach(t => {
+          if (pat[t.id] && pat[t.id][step] && isTrackAudible(t.id)) {
+            triggerSound(audioCtx, masterGain, noiseBuffer, t.id, t.freq, time);
+          }
+        });
+        const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+        setTimeout(() => {
+          if (!ui.isPlaying) return;
+          ui.currentStep = step;
+          highlightPlayhead(step);
+        }, delayMs);
+      }
+
+      function scheduler() {
+        while (nextNoteTime < audioCtx.currentTime + 0.1) {
+          scheduleStep(schedStep, nextNoteTime);
+          const sixteenth = 60.0 / R().bpm / 4.0;
+          const swingOffset = (schedStep % 2 === 0 ? 1 : -1) * sixteenth * (R().swing / 100) * 0.65;
+          nextNoteTime += Math.max(0.03, sixteenth + swingOffset);
+          schedStep = (schedStep + 1) % STEPS;
+        }
+        timerId = setTimeout(scheduler, 25);
+      }
+
+      function startPlay() {
+        ensureAudio();
+        if (ui.isPlaying) return;
+        ui.isPlaying = true;
+        schedStep = 0;
+        nextNoteTime = audioCtx.currentTime + 0.03;
+        document.getElementById('playBtn').textContent = '⏸ 一時停止';
+        document.getElementById('playBtn').classList.add('playing');
+        scheduler();
+      }
+
+      function stopPlay() {
+        ui.isPlaying = false;
+        if (timerId) clearTimeout(timerId);
+        timerId = null;
+        ui.currentStep = -1;
+        highlightPlayhead(-1);
+        document.getElementById('playBtn').textContent = '▶ 再生';
+        document.getElementById('playBtn').classList.remove('playing');
+      }
+
+      function highlightPlayhead(step) {
+        document.querySelectorAll('.step.playhead').forEach(el => el.classList.remove('playhead'));
+        document.querySelectorAll('.step-num.current').forEach(el => el.classList.remove('current'));
+        if (step >= 0) {
+          document.querySelectorAll(`.step[data-step="${step}"]`).forEach(el => el.classList.add('playhead'));
+          const num = document.querySelector(`.step-num[data-step="${step}"]`);
+          if (num) num.classList.add('current');
+        }
+      }
+
+      function renderGrid() {
+        const grid = document.getElementById('seqGrid');
+        grid.innerHTML = '';
+        const pat = R().patterns[ui.activePattern];
+
+        const hdr = document.createElement('div');
+        hdr.className = 'seq-row seq-header';
+        hdr.innerHTML = '<div></div>' + Array.from({ length: STEPS }, (_, i) =>
+          `<div class="step-num ${i % 4 === 0 ? 'beat' : ''}" data-step="${i}">${i + 1}</div>`
+        ).join('');
+        grid.appendChild(hdr);
+
+        let lastGroup = '';
+        const groupTitles = { drum: 'DRUMS / ビート', melody: 'SYNTH / メロディ (Cペンタトニック)', bass: 'BASS / ベース' };
+        let activeCount = 0;
+
+        TRACKS.forEach(t => {
+          if (t.group !== lastGroup) {
+            const div = document.createElement('div');
+            div.className = 'section-divider';
+            div.textContent = groupTitles[t.group];
+            grid.appendChild(div);
+            lastGroup = t.group;
+          }
+
+          const row = document.createElement('div');
+          row.className = 'seq-row';
+          const info = document.createElement('div');
+          info.className = `track-info ${t.group}`;
+          info.innerHTML = `
+            <span class="track-name" title="クリックで試聴">${t.label}</span>
+            <div class="track-btns">
+              <button class="mini-btn ${ui.muted[t.id] ? 'muted' : ''}" data-action="mute" data-track="${t.id}">M</button>
+              <button class="mini-btn ${ui.solo[t.id] ? 'solo' : ''}" data-action="solo" data-track="${t.id}">S</button>
+            </div>
+          `;
+          info.querySelector('.track-name').addEventListener('click', () => {
+            ensureAudio();
+            triggerSound(audioCtx, masterGain, noiseBuffer, t.id, t.freq, audioCtx.currentTime);
+          });
+          row.appendChild(info);
+
+          for (let s = 0; s < STEPS; s++) {
+            const btn = document.createElement('button');
+            const isOn = !!pat[t.id][s];
+            if (isOn) activeCount++;
+            btn.className = `step ${t.group} ${isOn ? 'active' : ''} ${s % 4 === 0 ? 'beat-start' : ''}`;
+            btn.dataset.track = t.id;
+            btn.dataset.step = s;
+            btn.addEventListener('click', () => {
+              ensureAudio();
+              const nextVal = !pat[t.id][s];
+              pat[t.id][s] = nextVal;
+              if (nextVal) triggerSound(audioCtx, masterGain, noiseBuffer, t.id, t.freq, audioCtx.currentTime);
+              btn.classList.toggle('active', nextVal);
+              updateActiveCount();
+              renderRoomsBar();
+              saveLocalRooms();
+              fbRequest(ui.currentRoom, `/patterns/${ui.activePattern}/${t.id}/${s}`, 'PUT', nextVal);
+            });
+            row.appendChild(btn);
+          }
+          grid.appendChild(row);
+        });
+
+        grid.querySelectorAll('.mini-btn').forEach(b => {
+          b.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = b.dataset.track;
+            if (b.dataset.action === 'mute') ui.muted[id] = !ui.muted[id];
+            else ui.solo[id] = !ui.solo[id];
+            renderGrid();
+          });
+        });
+
+        document.getElementById('activeNotesCount').textContent = `有効ステップ: ${activeCount}`;
+        if (ui.currentStep >= 0) highlightPlayhead(ui.currentStep);
+      }
+
+      function updateActiveCount() {
+        const pat = R().patterns[ui.activePattern];
+        let count = 0;
+        TRACKS.forEach(t => pat[t.id].forEach(v => { if (v) count++; }));
+        document.getElementById('activeNotesCount').textContent = `有効ステップ: ${count}`;
+      }
+
+      async function exportWav() {
+        const dur = (60 / R().bpm) * 4;
+        const sampleRate = 44100;
+        const offline = new OfflineAudioContext(2, Math.ceil(dur * sampleRate), sampleRate);
+        const dest = offline.createGain();
+        dest.gain.value = ui.volume;
+        dest.connect(offline.destination);
+        const nBuf = offline.createBuffer(1, sampleRate * 0.5, sampleRate);
+        const nd = nBuf.getChannelData(0);
+        for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+        const pat = R().patterns[ui.activePattern];
+        let tCursor = 0.02;
+        for (let s = 0; s < STEPS; s++) {
+          TRACKS.forEach(t => { if (pat[t.id][s] && isTrackAudible(t.id)) triggerSound(offline, dest, nBuf, t.id, t.freq, tCursor); });
+          const sixteenth = 60.0 / R().bpm / 4.0;
+          const swingOffset = (s % 2 === 0 ? 1 : -1) * sixteenth * (R().swing / 100) * 0.65;
+          tCursor += Math.max(0.03, sixteenth + swingOffset);
+        }
+        const rendered = await offline.startRendering();
+        const blob = audioBufferToWavBlob(rendered);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `${ui.currentRoom}_${ui.activePattern}_${R().bpm}bpm.wav`;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        showToast('WAVファイルを書き出しました');
+      }
+
+      function audioBufferToWavBlob(buffer) {
+        const numCh = buffer.numberOfChannels, length = buffer.length * numCh * 2 + 44;
+        const out = new ArrayBuffer(length), view = new DataView(out);
+        const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+        writeStr(0, 'RIFF'); view.setUint32(4, length - 8, true); writeStr(8, 'WAVE');
+        writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+        view.setUint16(22, numCh, true); view.setUint32(24, buffer.sampleRate, true);
+        view.setUint32(28, buffer.sampleRate * numCh * 2, true); view.setUint16(32, numCh * 2, true);
+        view.setUint16(34, 16, true); writeStr(36, 'data'); view.setUint32(40, buffer.length * numCh * 2, true);
+        const chData = [];
+        for (let i = 0; i < numCh; i++) chData.push(buffer.getChannelData(i));
+        let offset = 44;
+        for (let i = 0; i < buffer.length; i++) {
+          for (let c = 0; c < numCh; c++) {
+            const s = Math.max(-1, Math.min(1, chData[c][i]));
+            view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            offset += 2;
+          }
+        }
+        return new Blob([out], { type: 'audio/wav' });
+      }
+
+      function renderStems() {
+        const list = document.getElementById('stemList');
+        const items = [...audioStems[ui.currentRoom], ...R().stems];
+        list.innerHTML = '';
+        if (items.length === 0) {
+          list.innerHTML = '<div style="font-size:0.8rem; color:var(--muted); padding:8px 0;">この部屋の履歴はまだありません。</div>';
+          return;
+        }
+        items.forEach(stem => {
+          const card = document.createElement('div');
+          card.className = 'stem-card';
+          card.innerHTML = `
+            <div>
+              <div class="stem-title">
+                <span>${escapeHtml(stem.name)}</span>
+                <span class="badge">${escapeHtml(stem.version)}</span>
+                ${stem.type === 'audio' ? '<span class="badge badge-warn">録音音声</span>' : ''}
+              </div>
+              <div class="stem-sub">${escapeHtml(stem.author || 'Member')} ・ ${escapeHtml(stem.createdAt)} ・ ${escapeHtml(stem.note || 'メモなし')}</div>
+            </div>
+            <div class="transport-group">
+              ${stem.type === 'pattern'
+                ? `<button class="btn btn-sm" data-load-stem="${stem.id}">シーケンサーに復元</button>`
+                : `<audio controls src="${stem.url}" style="height:30px; max-width:210px;"></audio>`}
+              <button class="btn btn-sm" data-del-stem="${stem.id}" data-type="${stem.type}">削除</button>
+            </div>
+          `;
+          list.appendChild(card);
+        });
+
+        list.querySelectorAll('[data-load-stem]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const st = R().stems.find(x => x.id === btn.dataset.loadStem);
+            if (st && st.pattern) {
+              R().patterns[ui.activePattern] = normalizePatternMap(st.pattern);
+              R().bpm = st.bpm;
+              applyTransportUI(); renderRoomsBar(); renderGrid(); saveLocalRooms();
+              fbRequest(ui.currentRoom, '', 'PATCH', {
+                patterns: R().patterns,
+                transport: { bpm: R().bpm, swing: R().swing, sender: CLIENT_ID }
+              });
+              showToast(`「${st.name}」を復元しました`);
+            }
+          });
+        });
+
+        list.querySelectorAll('[data-del-stem]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.delStem;
+            if (btn.dataset.type === 'audio') {
+              audioStems[ui.currentRoom] = audioStems[ui.currentRoom].filter(x => x.id !== id);
+            } else {
+              R().stems = R().stems.filter(x => x.id !== id);
+              saveLocalRooms();
+              fbRequest(ui.currentRoom, `/stems/${id}`, 'DELETE');
+            }
+            renderStems();
+          });
+        });
+      }
+
+      let mediaRecorder = null, recChunks = [], isRecording = false;
+      async function toggleRecordMic() {
+        const btn = document.getElementById('recordMicBtn');
+        if (isRecording && mediaRecorder) {
+          mediaRecorder.stop(); isRecording = false;
+          btn.textContent = '● マイク録音（ブラウザ）'; btn.classList.remove('btn-primary');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('この環境ではマイク録音を利用できません'); return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          recChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recChunks, { type: 'audio/webm' });
+            const url = URL.createObjectURL(blob);
+            const note = document.getElementById('stemCommentInput').value.trim();
+            audioStems[ui.currentRoom].unshift({
+              id: 'aud-' + Date.now(), name: 'マイク録音テイク', author: userName,
+              version: 'local', note: note || 'このブラウザ内のみ', type: 'audio', url, createdAt: nowTime()
+            });
+            document.getElementById('stemCommentInput').value = '';
+            stream.getTracks().forEach(t => t.stop());
+            renderStems();
+          };
+          mediaRecorder.start(); isRecording = true;
+          btn.textContent = '■ 録音停止'; btn.classList.add('btn-primary');
+        } catch {
+          showToast('マイクへのアクセスが許可されていません');
+        }
+      }
+
+      const DRUM_PADS = [
+        { key: 'z', track: 'kick', label: 'Kick' },
+        { key: 'x', track: 'snare', label: 'Snare' },
+        { key: 'c', track: 'hihat', label: 'Hi-Hat' },
+        { key: 'v', track: 'clap', label: 'Clap' }
+      ];
+      const SYNTH_PADS = [
+        { key: 'a', track: 'm_c4', label: 'C4', freq: 261.63 },
+        { key: 's', track: 'm_d4', label: 'D4', freq: 293.66 },
+        { key: 'd', track: 'm_e4', label: 'E4', freq: 329.63 },
+        { key: 'f', track: 'm_g4', label: 'G4', freq: 392.00 },
+        { key: 'g', track: 'm_a4', label: 'A4', freq: 440.00 },
+        { key: 'h', track: 'm_c5', label: 'C5', freq: 523.25 },
+        { key: 'j', track: 'b_f2', label: 'Bass F', freq: 87.31 },
+        { key: 'k', track: 'b_c2', label: 'Bass C', freq: 65.41 }
+      ];
+
+      function renderPads() {
+        const dg = document.getElementById('drumPadGrid');
+        const sg = document.getElementById('synthPadGrid');
+        dg.innerHTML = ''; sg.innerHTML = '';
+        DRUM_PADS.forEach(p => {
+          const el = document.createElement('button');
+          el.className = 'jam-pad drum-pad'; el.dataset.key = p.key;
+          el.innerHTML = `<span>${p.label}</span><span class="key-hint">Key: ${p.key.toUpperCase()}</span>`;
+          el.addEventListener('pointerdown', () => hitPad(p, el));
+          dg.appendChild(el);
+        });
+        SYNTH_PADS.forEach(p => {
+          const el = document.createElement('button');
+          el.className = 'jam-pad'; el.dataset.key = p.key;
+          el.innerHTML = `<span>${p.label}</span><span class="key-hint">Key: ${p.key.toUpperCase()}</span>`;
+          el.addEventListener('pointerdown', () => hitPad(p, el));
+          sg.appendChild(el);
+        });
+      }
+
+      function hitPad(pad, el) {
+        ensureAudio();
+        triggerSound(audioCtx, masterGain, noiseBuffer, pad.track, pad.freq || 120, audioCtx.currentTime);
+        fbRequest(ui.currentRoom, '/jam', 'PUT', {
+          trackId: pad.track, freq: pad.freq || 120, key: pad.key, ts: Date.now(), sender: CLIENT_ID
+        });
+        if (el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 140); }
+      }
+
+      function renderChat() {
+        const log = document.getElementById('chatLog');
+        log.innerHTML = R().chat.map(m =>
+          `<div class="chat-msg"><span class="ts">${escapeHtml(m.ts)}</span><strong>${escapeHtml(m.author)}</strong>${escapeHtml(m.text)}</div>`
+        ).join('');
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+      }
+
+      function copyText(text, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+        } else fallbackCopy(text, msg);
+      }
+      function fallbackCopy(text, msg) {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch {}
+        ta.remove(); showToast(msg);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg; el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      // ---- Wire Events ----
+      document.getElementById('playBtn').addEventListener('click', () => ui.isPlaying ? stopPlay() : startPlay());
+      document.getElementById('stopBtn').addEventListener('click', stopPlay);
+
+      let transportTimer = null;
+      function emitTransport() {
+        if (transportTimer) clearTimeout(transportTimer);
+        transportTimer = setTimeout(() => {
+          fbRequest(ui.currentRoom, '/transport', 'PUT', { bpm: R().bpm, swing: R().swing, sender: CLIENT_ID });
+        }, 80);
+      }
+
+      document.getElementById('bpmSlider').addEventListener('input', e => {
+        R().bpm = Number(e.target.value);
+        document.getElementById('bpmVal').textContent = R().bpm;
+        renderRoomsBar(); saveLocalRooms(); emitTransport();
+      });
+      document.getElementById('swingSlider').addEventListener('input', e => {
+        R().swing = Number(e.target.value);
+        document.getElementById('swingVal').textContent = R().swing + '%';
+        saveLocalRooms(); emitTransport();
+      });
+      document.getElementById('volSlider').addEventListener('input', e => {
+        const v = Number(e.target.value);
+        ui.volume = v / 100;
+        document.getElementById('volVal').textContent = v;
+        if (masterGain) masterGain.gain.value = ui.volume;
+      });
+
+      document.getElementById('presetSelect').addEventListener('change', e => {
+        const p = PRESETS[e.target.value] || PRESETS.pop;
+        R().bpm = p.bpm; R().swing = p.swing;
+        R().patterns.A = clonePresetPattern(p.A);
+        R().patterns.B = p.B ? clonePresetPattern(p.B) : clonePresetPattern(p.A);
+        applyTransportUI(); renderRoomsBar(); renderGrid(); saveLocalRooms();
+        fbRequest(ui.currentRoom, '', 'PATCH', {
+          patterns: R().patterns,
+          transport: { bpm: R().bpm, swing: R().swing, sender: CLIENT_ID }
+        });
+        showToast('プリセットをクラウドに保存しました');
+      });
+
+      document.getElementById('wavExportBtn').addEventListener('click', exportWav);
+      document.getElementById('copyRoomBtn').addEventListener('click', () => {
+        const base = (location.protocol === 'http:' || location.protocol === 'https:')
+          ? `${location.origin}${location.pathname}` : location.href.split('?')[0];
+        copyText(`${base}?room=${ui.currentRoom}`, `${ui.currentRoom.toUpperCase()} の共有URLをコピーしました`);
+      });
+
+      document.getElementById('patABtn').addEventListener('click', () => {
+        ui.activePattern = 'A';
+        document.getElementById('patABtn').classList.add('btn-active');
+        document.getElementById('patBBtn').classList.remove('btn-active');
+        renderGrid();
+      });
+      document.getElementById('patBBtn').addEventListener('click', () => {
+        ui.activePattern = 'B';
+        document.getElementById('patBBtn').classList.add('btn-active');
+        document.getElementById('patABtn').classList.remove('btn-active');
+        renderGrid();
+      });
+
+      document.getElementById('clearBtn').addEventListener('click', () => {
+        R().patterns[ui.activePattern] = makeEmptyPattern();
+        renderRoomsBar(); renderGrid(); saveLocalRooms();
+        fbRequest(ui.currentRoom, `/patterns/${ui.activePattern}`, 'PUT', R().patterns[ui.activePattern]);
+      });
+
+      document.getElementById('randomBtn').addEventListener('click', () => {
+        const p = makeEmptyPattern();
+        for (let i = 0; i < STEPS; i++) {
+          if (i % 4 === 0 || (Math.random() < 0.16 && i % 2 === 0)) p.kick[i] = true;
+          if (i === 4 || i === 12) p.snare[i] = true;
+          if (i % 2 === 0 || Math.random() < 0.25) p.hihat[i] = true;
+          if (i === 4 || i === 12) p.clap[i] = true;
+        }
+        const mIds = TRACKS.filter(t => t.group === 'melody').map(t => t.id);
+        for (let i = 0; i < STEPS; i += 2) {
+          if (Math.random() < 0.58) p[mIds[Math.floor(Math.random() * mIds.length)]][i] = true;
+        }
+        const bIds = TRACKS.filter(t => t.group === 'bass').map(t => t.id);
+        [0, 4, 8, 12].forEach(i => { p[bIds[Math.floor(Math.random() * bIds.length)]][i] = true; });
+        R().patterns[ui.activePattern] = p;
+        renderRoomsBar(); renderGrid(); saveLocalRooms();
+        fbRequest(ui.currentRoom, `/patterns/${ui.activePattern}`, 'PUT', p);
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      document.getElementById('bounceStemBtn').addEventListener('click', () => {
+        const note = document.getElementById('stemCommentInput').value.trim();
+        const stem = {
+          id: 'stem-' + Date.now(),
+          name: `パターン ${ui.activePattern}`,
+          author: userName,
+          version: `v${R().stems.length + 1}`,
+          note: note || `BPM ${R().bpm}`,
+          type: 'pattern', bpm: R().bpm,
+          pattern: JSON.parse(JSON.stringify(R().patterns[ui.activePattern])),
+          createdAt: nowTime(),
+          createdMs: Date.now(),
+          sender: CLIENT_ID
+        };
+        R().stems.unshift(stem);
+        document.getElementById('stemCommentInput').value = '';
+        renderStems(); saveLocalRooms();
+        fbRequest(ui.currentRoom, `/stems/${stem.id}`, 'PUT', stem);
+        showToast('履歴をクラウドに保存しました');
+      });
+      document.getElementById('recordMicBtn').addEventListener('click', toggleRecordMic);
+
+      document.getElementById('chatForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        const entry = { author: userName, text, ts: nowTime(), sender: CLIENT_ID };
+        R().chat.push(entry);
+        input.value = '';
+        renderChat(); saveLocalRooms();
+        fbRequest(ui.currentRoom, '/chat', 'POST', entry);
+      });
+
+      // Name Modal
+      const nameModal = document.getElementById('nameModal');
+      document.getElementById('nameBtn').addEventListener('click', () => {
+        document.getElementById('nameInput').value = userName;
+        nameModal.classList.add('open');
+      });
+      document.getElementById('nameCloseBtn').addEventListener('click', () => nameModal.classList.remove('open'));
+      document.getElementById('nameSaveBtn').addEventListener('click', () => {
+        const v = document.getElementById('nameInput').value.trim().slice(0, 24);
+        if (v) {
+          userName = v;
+          safeSet('mmt_user_name', userName);
+          document.getElementById('nameBtn').textContent = `表示名: ${userName}`;
+          showToast('表示名を保存しました');
+        }
+        nameModal.classList.remove('open');
+      });
+
+      // JSON / Backup Modal
+      const jsonModal = document.getElementById('jsonModal');
+      const jsonTextarea = document.getElementById('jsonTextarea');
+      document.getElementById('jsonModalBtn').addEventListener('click', () => {
+        ui.modalMode = 'room';
+        document.getElementById('jsonModalTitle').textContent = `${ui.currentRoom.toUpperCase()} の JSON 共有`;
+        jsonTextarea.value = JSON.stringify(R(), null, 2);
+        jsonModal.classList.add('open');
+      });
+      document.getElementById('backupBtn').addEventListener('click', () => {
+        ui.modalMode = 'backup';
+        document.getElementById('jsonModalTitle').textContent = '全4部屋まとめてバックアップ / 復元';
+        jsonTextarea.value = JSON.stringify(roomsData, null, 2);
+        jsonModal.classList.add('open');
+      });
+      document.getElementById('jsonCloseBtn').addEventListener('click', () => jsonModal.classList.remove('open'));
+      document.getElementById('jsonCopyBtn').addEventListener('click', () => copyText(jsonTextarea.value, 'JSONをコピーしました'));
+      document.getElementById('jsonImportBtn').addEventListener('click', () => {
+        try {
+          const data = JSON.parse(jsonTextarea.value);
+          if (ui.modalMode === 'backup') {
+            ROOM_DEFS.forEach(def => {
+              if (data[def.id] && data[def.id].patterns) {
+                roomsData[def.id] = data[def.id];
+                fbRequest(def.id, '', 'PATCH', {
+                  patterns: data[def.id].patterns,
+                  transport: { bpm: data[def.id].bpm, swing: data[def.id].swing, sender: CLIENT_ID }
+                });
+              }
+            });
+            showToast('全4部屋をクラウドに復元しました');
+          } else {
+            if (!data.patterns || !data.patterns.A) throw new Error('invalid');
+            roomsData[ui.currentRoom] = data;
+            fbRequest(ui.currentRoom, '', 'PATCH', {
+              patterns: data.patterns,
+              transport: { bpm: data.bpm, swing: data.swing, sender: CLIENT_ID }
+            });
+            showToast('この部屋をクラウドに復元しました');
+          }
+          applyTransportUI(); renderRoomsBar(); renderGrid(); renderStems(); renderChat(); saveLocalRooms();
+          jsonModal.classList.remove('open');
+        } catch {
+          showToast('JSONの形式が正しくありません');
+        }
+      });
+
+      document.addEventListener('keydown', e => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (e.code === 'Space') { e.preventDefault(); ui.isPlaying ? stopPlay() : startPlay(); return; }
+        const k = e.key.toLowerCase();
+        const pad = [...DRUM_PADS, ...SYNTH_PADS].find(p => p.key === k);
+        if (pad) {
+          const el = document.querySelector(`.jam-pad[data-key="${k}"]`);
+          hitPad(pad, el);
+        }
+      });
+
+      // Init
+      applyTransportUI();
+      renderRoomsBar();
+      renderGrid();
+      renderStems();
+      renderPads();
+      renderChat();
+      syncAllRoomCards().then(() => connectRoomSSE(ui.currentRoom));
+    })();
+  </script>
+</body>
+</html>
