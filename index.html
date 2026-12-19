@@ -224,6 +224,30 @@
     .fx-row label strong { color: var(--text); font-variant-numeric: tabular-nums; }
     .fx-row input[type="range"] { width: 100%; }
 
+    /* Chord Builder & 4-Beat Chord Lane */
+    .chord-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 12px; margin-bottom: 10px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    }
+    .chord-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .chord-slots { display: grid; grid-template-columns: repeat(4, minmax(78px, 1fr)); gap: 6px; flex: 1; min-width: 300px; }
+    .chord-slot {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; transition: all 0.12s ease;
+    }
+    .chord-slot:hover { border-color: var(--melody); }
+    .chord-slot.filled { border-color: rgba(34, 211, 238, 0.55); background: rgba(34, 211, 238, 0.1); }
+    .chord-slot.playing { background: var(--accent); border-color: #a5b4fc; color: #fff; box-shadow: 0 0 10px rgba(99,102,241,0.5); }
+    .chord-slot .slot-beat { font-size: 0.65rem; color: var(--muted); font-weight: 600; }
+    .chord-slot.playing .slot-beat { color: #e0e7ff; }
+    .chord-slot .slot-rm { font-size: 0.7rem; color: var(--muted); padding: 0 2px; }
+    .chord-slot .slot-rm:hover { color: var(--drum); }
+    .chord-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-bottom: 10px; }
+    .chord-quick .label { font-size: 0.72rem; color: var(--muted); margin-right: 4px; }
+
     .note-box {
       margin-top: 12px; padding: 9px 12px; border-radius: 8px;
       background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.28);
@@ -390,8 +414,8 @@
           <div class="control-field">
             <span>スケール</span>
             <select id="scaleSelect">
+              <option value="doremi">C メジャー（ドレミファソラシド）</option>
               <option value="pentatonic">C ペンタトニック</option>
-              <option value="major">C メジャー</option>
               <option value="minor">A マイナー</option>
               <option value="blues">C ブルース</option>
               <option value="yo">日本音階（ヨナ抜き）</option>
@@ -399,6 +423,28 @@
           </div>
           <span class="control-field" id="activeNotesCount">有効: 0</span>
         </div>
+      </div>
+      <div class="chord-strip">
+        <div class="chord-controls">
+          <span style="font-size:0.74rem; font-weight:700; color:var(--melody);">コード演奏</span>
+          <select id="chordRootSelect" aria-label="ルート音">
+            <option value="C">C</option><option value="C#">C#</option><option value="D">D</option>
+            <option value="Eb">Eb</option><option value="E">E</option><option value="F">F</option>
+            <option value="F#">F#</option><option value="G">G</option><option value="Ab">Ab</option>
+            <option value="A">A</option><option value="Bb">Bb</option><option value="B">B</option>
+          </select>
+          <select id="chordTypeSelect" aria-label="コード種類">
+            <option value="">Major</option><option value="m">m（マイナー）</option>
+            <option value="7">7</option><option value="M7">M7</option>
+            <option value="m7">m7</option><option value="sus4">sus4</option>
+            <option value="dim">dim</option><option value="add9">add9</option>
+          </select>
+          <button class="btn btn-sm btn-primary" id="playChordBtn">♪ コード試聴</button>
+        </div>
+        <div class="chord-slots" id="chordSlots"></div>
+      </div>
+      <div class="chord-quick" id="chordQuick">
+        <span class="label">クイック演奏:</span>
       </div>
       <div class="seq-scroll"><div class="seq-grid" id="seqGrid"></div></div>
       <div class="note-box">
@@ -504,7 +550,7 @@
         <div>
           <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">ドラムパッド（キー: Z / X / C / V）</div>
           <div class="pad-grid" id="drumPadGrid"></div>
-          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">シンセパッド（キー: A / S / D / F / G / H / J / K・スケール連動）</div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">シンセパッド（キー: A〜K で ド・レ・ミ・ファ・ソ・ラ・シ・ド）</div>
           <div class="pad-grid" id="synthPadGrid"></div>
         </div>
         <div>
@@ -565,31 +611,60 @@
         { id: 'room4', name: 'Room 4', desc: 'フリー / セッション', preset: 'empty' },
       ];
 
+      const NOTE_INDEX = { C:0, 'C#':1, Db:1, D:2, 'D#':3, Eb:3, E:4, F:5, 'F#':6, Gb:6, G:7, 'G#':8, Ab:8, A:9, 'A#':10, Bb:10, B:11 };
+      const CHORD_INTERVALS = {
+        '': [0, 4, 7],
+        'm': [0, 3, 7],
+        '7': [0, 4, 7, 10],
+        'M7': [0, 4, 7, 11],
+        'm7': [0, 3, 7, 10],
+        'sus4': [0, 5, 7],
+        'dim': [0, 3, 6],
+        'add9': [0, 4, 7, 14]
+      };
+      const QUICK_CHORDS = ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'G7', 'FM7'];
+
+      function getChordFreqs(symbol) {
+        if (!symbol) return [];
+        const m = String(symbol).match(/^([A-G][#b]?)(.*)$/);
+        if (!m) return [];
+        const rootIdx = NOTE_INDEX[m[1]];
+        const ivs = CHORD_INTERVALS[m[2]];
+        if (rootIdx === undefined || !ivs) return [];
+        const baseMidi = 48 + rootIdx; // C3..B3 voicing
+        return ivs.map(semis => 440 * Math.pow(2, (baseMidi + semis - 69) / 12));
+      }
+
       const SCALES = {
-        pentatonic: {
-          m_c5: { label: 'C5', freq: 523.25 }, m_a4: { label: 'A4', freq: 440.00 },
-          m_g4: { label: 'G4', freq: 392.00 }, m_e4: { label: 'E4', freq: 329.63 },
-          m_d4: { label: 'D4', freq: 293.66 }, m_c4: { label: 'C4', freq: 261.63 }
+        doremi: {
+          m_c5: { label: 'ド C5', freq: 523.25 }, m_b4: { label: 'シ B4', freq: 493.88 },
+          m_a4: { label: 'ラ A4', freq: 440.00 }, m_g4: { label: 'ソ G4', freq: 392.00 },
+          m_f4: { label: 'ファ F4', freq: 349.23 }, m_e4: { label: 'ミ E4', freq: 329.63 },
+          m_d4: { label: 'レ D4', freq: 293.66 }, m_c4: { label: 'ド C4', freq: 261.63 }
         },
-        major: {
-          m_c5: { label: 'A4', freq: 440.00 }, m_a4: { label: 'G4', freq: 392.00 },
-          m_g4: { label: 'F4', freq: 349.23 }, m_e4: { label: 'E4', freq: 329.63 },
-          m_d4: { label: 'D4', freq: 293.66 }, m_c4: { label: 'C4', freq: 261.63 }
+        pentatonic: {
+          m_c5: { label: 'ド C5', freq: 523.25 }, m_b4: { label: 'ラ A5*', freq: 880.00 },
+          m_a4: { label: 'ラ A4', freq: 440.00 }, m_g4: { label: 'ソ G4', freq: 392.00 },
+          m_f4: { label: 'ソ G5*', freq: 783.99 }, m_e4: { label: 'ミ E4', freq: 329.63 },
+          m_d4: { label: 'レ D4', freq: 293.66 }, m_c4: { label: 'ド C4', freq: 261.63 }
         },
         minor: {
-          m_c5: { label: 'A4', freq: 440.00 }, m_a4: { label: 'G4', freq: 392.00 },
-          m_g4: { label: 'F4', freq: 349.23 }, m_e4: { label: 'E4', freq: 329.63 },
-          m_d4: { label: 'C4', freq: 261.63 }, m_c4: { label: 'A3', freq: 220.00 }
+          m_c5: { label: 'ラ A4', freq: 440.00 }, m_b4: { label: 'ソ G4', freq: 392.00 },
+          m_a4: { label: 'ファ F4', freq: 349.23 }, m_g4: { label: 'ミ E4', freq: 329.63 },
+          m_f4: { label: 'レ D4', freq: 293.66 }, m_e4: { label: 'ド C4', freq: 261.63 },
+          m_d4: { label: 'シ B3', freq: 246.94 }, m_c4: { label: 'ラ A3', freq: 220.00 }
         },
         blues: {
-          m_c5: { label: 'C5', freq: 523.25 }, m_a4: { label: 'Bb4', freq: 466.16 },
-          m_g4: { label: 'G4', freq: 392.00 }, m_e4: { label: 'Gb4', freq: 369.99 },
-          m_d4: { label: 'Eb4', freq: 311.13 }, m_c4: { label: 'C4', freq: 261.63 }
+          m_c5: { label: 'ド C5', freq: 523.25 }, m_b4: { label: 'シb Bb4', freq: 466.16 },
+          m_a4: { label: 'ソ G4', freq: 392.00 }, m_g4: { label: 'ソb Gb4', freq: 369.99 },
+          m_f4: { label: 'ファ F4', freq: 349.23 }, m_e4: { label: 'ミb Eb4', freq: 311.13 },
+          m_d4: { label: 'レ D4', freq: 293.66 }, m_c4: { label: 'ド C4', freq: 261.63 }
         },
         yo: {
-          m_c5: { label: 'D5', freq: 587.33 }, m_a4: { label: 'C5', freq: 523.25 },
-          m_g4: { label: 'A4', freq: 440.00 }, m_e4: { label: 'G4', freq: 392.00 },
-          m_d4: { label: 'F4', freq: 349.23 }, m_c4: { label: 'D4', freq: 293.66 }
+          m_c5: { label: 'レ D5', freq: 587.33 }, m_b4: { label: 'ド C5', freq: 523.25 },
+          m_a4: { label: 'ラ A4', freq: 440.00 }, m_g4: { label: 'ソ G4', freq: 392.00 },
+          m_f4: { label: 'ファ F4', freq: 349.23 }, m_e4: { label: 'レ D4', freq: 293.66 },
+          m_d4: { label: 'ド C4', freq: 261.63 }, m_c4: { label: 'ラ A3', freq: 220.00 }
         }
       };
 
@@ -599,12 +674,14 @@
         { id: 'hihat', label: 'Closed Hat', group: 'drum', freq: 8000 },
         { id: 'openhat', label: 'Open Hat', group: 'drum', freq: 7200 },
         { id: 'clap', label: 'Clap', group: 'drum', freq: 1200 },
-        { id: 'm_c5', label: 'Synth C5', group: 'melody', freq: 523.25 },
-        { id: 'm_a4', label: 'Synth A4', group: 'melody', freq: 440.00 },
-        { id: 'm_g4', label: 'Synth G4', group: 'melody', freq: 392.00 },
-        { id: 'm_e4', label: 'Synth E4', group: 'melody', freq: 329.63 },
-        { id: 'm_d4', label: 'Synth D4', group: 'melody', freq: 293.66 },
-        { id: 'm_c4', label: 'Synth C4', group: 'melody', freq: 261.63 },
+        { id: 'm_c5', label: 'ド C5', group: 'melody', freq: 523.25 },
+        { id: 'm_b4', label: 'シ B4', group: 'melody', freq: 493.88 },
+        { id: 'm_a4', label: 'ラ A4', group: 'melody', freq: 440.00 },
+        { id: 'm_g4', label: 'ソ G4', group: 'melody', freq: 392.00 },
+        { id: 'm_f4', label: 'ファ F4', group: 'melody', freq: 349.23 },
+        { id: 'm_e4', label: 'ミ E4', group: 'melody', freq: 329.63 },
+        { id: 'm_d4', label: 'レ D4', group: 'melody', freq: 293.66 },
+        { id: 'm_c4', label: 'ド C4', group: 'melody', freq: 261.63 },
         { id: 'b_a2', label: 'Bass A2', group: 'bass', freq: 110.00 },
         { id: 'b_g2', label: 'Bass G2', group: 'bass', freq: 98.00 },
         { id: 'b_f2', label: 'Bass F2', group: 'bass', freq: 87.31 },
@@ -612,9 +689,9 @@
       ];
 
       function getTracks() {
-        const sc = SCALES[R().scale] || SCALES.pentatonic;
+        const sc = SCALES[R().scale] || SCALES.doremi;
         return BASE_TRACKS.map(t => sc[t.id]
-          ? { ...t, label: `Synth ${sc[t.id].label}`, freq: sc[t.id].freq }
+          ? { ...t, label: sc[t.id].label, freq: sc[t.id].freq }
           : t
         );
       }
@@ -713,8 +790,14 @@
         return {
           bpm: p.bpm,
           swing: p.swing,
-          scale: 'pentatonic',
+          scale: 'doremi',
           songChain: ['A', 'A', 'B', 'A'],
+          chords: {
+            A: ['C', 'G', 'Am', 'F'],
+            B: ['F', 'G', 'Em', 'Am'],
+            C: ['', '', '', ''],
+            D: ['', '', '', '']
+          },
           mixer: defaultMixer(),
           patterns: {
             A: clonePresetPattern(p.A),
@@ -744,6 +827,11 @@
       }
       function saveLocalRooms() { safeSet(STORAGE_KEY, JSON.stringify(roomsData)); }
 
+      function normalizeChordRow(row, fallback) {
+        if (!Array.isArray(row)) return fallback ? [...fallback] : ['', '', '', ''];
+        return Array.from({ length: 4 }, (_, i) => String(row[i] || '').slice(0, 12));
+      }
+
       function normalizePatternMap(patMap) {
         const out = makeEmptyPattern();
         if (!patMap) return out;
@@ -763,10 +851,16 @@
         return {
           bpm: (data.transport && typeof data.transport.bpm === 'number') ? data.transport.bpm : (data.bpm || base.bpm),
           swing: (data.transport && typeof data.transport.swing === 'number') ? data.transport.swing : (data.swing || base.swing),
-          scale: SCALES[data.scale] ? data.scale : 'pentatonic',
+          scale: SCALES[data.scale] ? data.scale : 'doremi',
           songChain: Array.isArray(data.songChain) && data.songChain.length > 0
             ? data.songChain.filter(x => PAT_KEYS.includes(x)).slice(0, 16)
             : ['A', 'A', 'B', 'A'],
+          chords: {
+            A: normalizeChordRow(data.chords && data.chords.A, base.chords.A),
+            B: normalizeChordRow(data.chords && data.chords.B, base.chords.B),
+            C: normalizeChordRow(data.chords && data.chords.C, ['', '', '', '']),
+            D: normalizeChordRow(data.chords && data.chords.D, ['', '', '', ''])
+          },
           mixer: { ...defaultMixer(), ...(data.mixer || {}) },
           patterns: {
             A: normalizePatternMap(data.patterns.A),
@@ -954,6 +1048,15 @@
           room.songChain = data.filter(x => PAT_KEYS.includes(x)).slice(0, 16);
           renderSongChain(); saveLocalRooms(); return;
         }
+        const chordMatch = path.match(/^\/chords\/([ABCD])$/);
+        if (chordMatch && Array.isArray(data)) {
+          room.chords[chordMatch[1]] = normalizeChordRow(data);
+          renderChordSlots(); saveLocalRooms(); return;
+        }
+        if (path === '/chords' && data && typeof data === 'object') {
+          PAT_KEYS.forEach(k => { if (data[k]) room.chords[k] = normalizeChordRow(data[k]); });
+          renderChordSlots(); saveLocalRooms(); return;
+        }
         if (path === '/mixer' && data && data.sender !== CLIENT_ID) {
           room.mixer = { ...defaultMixer(), ...data };
           applyMixerUI(); updateLiveAudioGraph(); saveLocalRooms(); return;
@@ -985,6 +1088,7 @@
         document.getElementById('scaleSelect').value = R().scale;
         renderRoomsBar();
         renderSongChain();
+        renderChordSlots();
         renderGrid();
         renderStems();
         renderPads();
@@ -1103,6 +1207,28 @@
         liveNodes.master.gain.value = ui.volume;
       }
 
+      function triggerChord(ctx, buses, symbol, time, dur, mixer) {
+        const freqs = getChordFreqs(symbol);
+        if (!freqs.length) return;
+        const perNoteGain = 0.14 / Math.sqrt(freqs.length);
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc.type = mixer.synthWave === 'square' ? 'triangle' : (mixer.synthWave || 'triangle');
+          osc.frequency.setValueAtTime(f, time + idx * 0.008); // slight strum feel
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1900, time);
+          filter.frequency.exponentialRampToValueAtTime(520, time + dur);
+          gain.gain.setValueAtTime(0.001, time + idx * 0.008);
+          gain.gain.linearRampToValueAtTime(perNoteGain, time + idx * 0.008 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+          osc.connect(filter); filter.connect(gain); gain.connect(buses.melody);
+          osc.start(time + idx * 0.008);
+          osc.stop(time + dur + 0.04);
+        });
+      }
+
       function triggerMetronome(ctx, dest, time, accent) {
         const osc = ctx.createOscillator(), g = ctx.createGain();
         osc.type = 'square';
@@ -1198,6 +1324,22 @@
         if (ui.metronome && step % 4 === 0) {
           triggerMetronome(audioCtx, liveNodes.metro, time, step === 0);
         }
+        if (step % 4 === 0) {
+          const slotIdx = step / 4;
+          const chordRow = R().chords && R().chords[currentPatKey];
+          const sym = chordRow && chordRow[slotIdx];
+          if (sym) {
+            const beatDur = 60.0 / R().bpm;
+            triggerChord(audioCtx, liveNodes, sym, time, beatDur * 0.96, R().mixer);
+          }
+          const delayMsC = Math.max(0, (time - audioCtx.currentTime) * 1000);
+          setTimeout(() => {
+            if (!ui.isPlaying) return;
+            document.querySelectorAll('.chord-slot.playing').forEach(el => el.classList.remove('playing'));
+            const el = document.querySelector(`.chord-slot[data-slot="${slotIdx}"]`);
+            if (el) el.classList.add('playing');
+          }, delayMsC);
+        }
         tracks.forEach(t => {
           if (pat && pat[t.id] && pat[t.id][step] && isTrackAudible(t.id)) {
             triggerSound(audioCtx, liveNodes, noiseBuffer, t.id, t.freq, time, R().mixer);
@@ -1253,6 +1395,7 @@
         ui.currentStep = -1;
         highlightPlayhead(-1);
         highlightSongBar(-1);
+        document.querySelectorAll('.chord-slot.playing').forEach(el => el.classList.remove('playing'));
         document.getElementById('playBtn').textContent = '▶ 再生';
         document.getElementById('playBtn').classList.remove('playing');
       }
@@ -1333,11 +1476,73 @@
         });
       }
 
+      function getSelectedChordSymbol() {
+        return document.getElementById('chordRootSelect').value + document.getElementById('chordTypeSelect').value;
+      }
+
+      function playChordPreview(sym) {
+        if (!sym) return;
+        ensureAudio();
+        triggerChord(audioCtx, liveNodes, sym, audioCtx.currentTime, 0.9, R().mixer);
+      }
+
+      function renderChordSlots() {
+        const wrap = document.getElementById('chordSlots');
+        if (!wrap) return;
+        const row = (R().chords && R().chords[ui.activePattern]) || ['', '', '', ''];
+        wrap.innerHTML = '';
+        for (let i = 0; i < 4; i++) {
+          const sym = row[i] || '';
+          const slot = document.createElement('div');
+          slot.className = 'chord-slot' + (sym ? ' filled' : '');
+          slot.dataset.slot = i;
+          slot.title = 'クリックで選択中のコードを配置・試聴';
+          slot.innerHTML = `<span class="slot-beat">${i + 1}拍</span><span>${escapeHtml(sym || '—')}</span><span class="slot-rm" title="消去">×</span>`;
+          slot.addEventListener('click', (e) => {
+            if (e.target.classList.contains('slot-rm')) return;
+            const chosen = getSelectedChordSymbol();
+            if (!R().chords[ui.activePattern]) R().chords[ui.activePattern] = ['', '', '', ''];
+            R().chords[ui.activePattern][i] = chosen;
+            playChordPreview(chosen);
+            renderChordSlots(); saveLocalRooms();
+            fbRequest(ui.currentRoom, `/chords/${ui.activePattern}`, 'PUT', R().chords[ui.activePattern]);
+          });
+          slot.querySelector('.slot-rm').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (!R().chords[ui.activePattern]) R().chords[ui.activePattern] = ['', '', '', ''];
+            R().chords[ui.activePattern][i] = '';
+            renderChordSlots(); saveLocalRooms();
+            fbRequest(ui.currentRoom, `/chords/${ui.activePattern}`, 'PUT', R().chords[ui.activePattern]);
+          });
+          wrap.appendChild(slot);
+        }
+      }
+
+      function renderQuickChords() {
+        const wrap = document.getElementById('chordQuick');
+        if (!wrap) return;
+        QUICK_CHORDS.forEach(sym => {
+          const b = document.createElement('button');
+          b.className = 'btn btn-sm';
+          b.textContent = sym;
+          b.addEventListener('click', () => {
+            const m = sym.match(/^([A-G][#b]?)(.*)$/);
+            if (m) {
+              document.getElementById('chordRootSelect').value = m[1];
+              document.getElementById('chordTypeSelect').value = m[2];
+            }
+            playChordPreview(sym);
+          });
+          wrap.appendChild(b);
+        });
+      }
+
       function updatePatButtons() {
         document.querySelectorAll('[data-pat]').forEach(b => {
           b.classList.toggle('btn-active', b.dataset.pat === ui.activePattern);
         });
         document.getElementById('barStatus').textContent = `表示中: パターン ${ui.activePattern}`;
+        renderChordSlots();
       }
 
       function applyTransportUI() {
@@ -1485,7 +1690,11 @@
         let tCursor = 0.02;
         bars.forEach(pk => {
           const pat = R().patterns[pk];
+          const chordRow = R().chords && R().chords[pk];
           for (let s = 0; s < STEPS; s++) {
+            if (s % 4 === 0 && chordRow && chordRow[s / 4]) {
+              triggerChord(offline, buses, chordRow[s / 4], tCursor, (60.0 / R().bpm) * 0.96, R().mixer);
+            }
             tracks.forEach(t => {
               if (pat[t.id][s] && isTrackAudible(t.id)) {
                 triggerSound(offline, buses, nBuf, t.id, t.freq, tCursor, R().mixer);
@@ -1620,16 +1829,16 @@
         { key: 'v', track: 'clap', label: 'Clap' }
       ];
       function getSynthPads() {
-        const sc = SCALES[R().scale] || SCALES.pentatonic;
+        const sc = SCALES[R().scale] || SCALES.doremi;
         return [
           { key: 'a', track: 'm_c4', label: sc.m_c4.label, freq: sc.m_c4.freq },
           { key: 's', track: 'm_d4', label: sc.m_d4.label, freq: sc.m_d4.freq },
           { key: 'd', track: 'm_e4', label: sc.m_e4.label, freq: sc.m_e4.freq },
-          { key: 'f', track: 'm_g4', label: sc.m_g4.label, freq: sc.m_g4.freq },
-          { key: 'g', track: 'm_a4', label: sc.m_a4.label, freq: sc.m_a4.freq },
-          { key: 'h', track: 'm_c5', label: sc.m_c5.label, freq: sc.m_c5.freq },
-          { key: 'j', track: 'b_f2', label: 'Bass F', freq: 87.31 },
-          { key: 'k', track: 'b_c2', label: 'Bass C', freq: 65.41 }
+          { key: 'f', track: 'm_f4', label: sc.m_f4.label, freq: sc.m_f4.freq },
+          { key: 'g', track: 'm_g4', label: sc.m_g4.label, freq: sc.m_g4.freq },
+          { key: 'h', track: 'm_a4', label: sc.m_a4.label, freq: sc.m_a4.freq },
+          { key: 'j', track: 'm_b4', label: sc.m_b4.label, freq: sc.m_b4.freq },
+          { key: 'k', track: 'm_c5', label: sc.m_c5.label, freq: sc.m_c5.freq }
         ];
       }
 
@@ -1960,7 +2169,12 @@
         }
       });
 
+      document.getElementById('playChordBtn').addEventListener('click', () => {
+        playChordPreview(getSelectedChordSymbol());
+      });
+
       // Init
+      renderQuickChords();
       syncAllUI();
       syncAllRoomCards().then(() => connectRoomSSE(ui.currentRoom));
     })();
