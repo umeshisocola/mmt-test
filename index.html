@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Music Make Together — サーバーレス共同作曲スタジオ</title>
+  <style>
+    :root {
+      --bg: #0e1017;
+      --surface: #161924;
+      --surface-2: #1e2230;
+      --border: #2a3042;
+      --text: #eef1f8;
+      --muted: #8b95ad;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --drum: #f43f5e;
+      --melody: #22d3ee;
+      --bass: #f59e0b;
+      --green: #10b981;
+      --radius: 10px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: radial-gradient(circle at top right, #181c2e 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      padding-bottom: 40px;
+    }
+
+    .app { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+    .header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 18px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow); margin-bottom: 14px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+    .logo {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--melody));
+      display: grid; place-items: center; font-size: 18px; font-weight: 800; color: #fff; flex-shrink: 0;
+    }
+
+    .brand h1 { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 0.76rem; color: var(--muted); }
+
+    .room-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 999px; font-size: 0.76rem; color: var(--text);
+    }
+
+    .dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--melody); box-shadow: 0 0 8px var(--melody); }
+    .dot-live.cloud { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot-live.warn { background: var(--bass); box-shadow: 0 0 8px var(--bass); }
+
+    .collab-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    button, select, input[type="text"], input[type="number"] {
+      font-family: inherit; font-size: 0.82rem; color: var(--text);
+    }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); cursor: pointer; transition: all 0.15s ease;
+      font-weight: 600; white-space: nowrap;
+    }
+    .btn:hover { border-color: #454e6b; background: #252a3b; }
+
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    .btn-play { background: var(--green); border-color: var(--green); color: #062118; min-width: 92px; }
+    .btn-play.playing { background: var(--drum); border-color: var(--drum); color: #fff; }
+
+    .btn-sm { padding: 4px 9px; font-size: 0.75rem; border-radius: 6px; }
+    .btn-active { background: rgba(99, 102, 241, 0.25); border-color: var(--accent); color: #c7d2fe; }
+
+    select, input[type="text"], input[type="number"] {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+      padding: 6px 9px; outline: none;
+    }
+    select:focus, input[type="text"]:focus, input[type="number"]:focus { border-color: var(--accent); }
+
+    .transport {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 12px 16px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px;
+    }
+    .transport-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .control-field { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--muted); }
+    .control-field strong { color: var(--text); font-variant-numeric: tabular-nums; min-width: 28px; text-align: right; }
+
+    input[type="range"] { accent-color: var(--accent); cursor: pointer; width: 78px; }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 9px 15px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-weight: 600;
+      cursor: pointer; transition: all 0.15s ease; font-size: 0.84rem;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { background: var(--surface-2); border-color: var(--accent); color: var(--text); }
+
+    .panel {
+      display: none; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+    }
+    .panel.active { display: block; }
+
+    .seq-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .seq-scroll { overflow-x: auto; padding-bottom: 6px; }
+    .seq-grid { min-width: 760px; display: flex; flex-direction: column; gap: 5px; }
+
+    .seq-row {
+      display: grid; grid-template-columns: 158px repeat(16, minmax(30px, 1fr));
+      gap: 4px; align-items: center;
+    }
+    .seq-header .step-num {
+      text-align: center; font-size: 0.68rem; color: var(--muted);
+      padding: 2px 0; border-radius: 4px; font-variant-numeric: tabular-nums;
+    }
+    .seq-header .step-num.beat { color: var(--text); font-weight: 700; }
+    .seq-header .step-num.current { background: var(--accent); color: #fff; }
+
+    .track-info {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; padding: 4px 8px; background: var(--surface-2);
+      border-radius: 6px; border-left: 3px solid var(--muted);
+    }
+    .track-info.drum { border-left-color: var(--drum); }
+    .track-info.melody { border-left-color: var(--melody); }
+    .track-info.bass { border-left-color: var(--bass); }
+
+    .track-name { font-size: 0.78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .track-btns { display: flex; align-items: center; gap: 3px; }
+
+    .mini-btn {
+      width: 21px; height: 21px; border-radius: 4px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--muted); font-size: 0.66rem; font-weight: 700;
+      cursor: pointer; display: grid; place-items: center;
+    }
+    .mini-btn.muted { background: var(--drum); border-color: var(--drum); color: #fff; }
+    .mini-btn.solo { background: var(--bass); border-color: var(--bass); color: #1c1302; }
+
+    .step {
+      height: 29px; border-radius: 5px; border: 1px solid #24293a; background: #12151f;
+      cursor: pointer; transition: transform 0.08s ease, background 0.1s ease, border-color 0.1s ease;
+      position: relative;
+    }
+    .step.beat-start { border-left-color: #3a425b; }
+    .step:hover { border-color: #5b6588; background: #1c2030; }
+
+    .step.active.drum {
+      background: linear-gradient(180deg, #fb7185, #e11d48);
+      border-color: #fda4af; box-shadow: 0 0 8px rgba(244, 63, 94, 0.35);
+    }
+    .step.active.melody {
+      background: linear-gradient(180deg, #67e8f9, #0891b2);
+      border-color: #a5f3fc; box-shadow: 0 0 8px rgba(34, 211, 238, 0.35);
+    }
+    .step.active.bass {
+      background: linear-gradient(180deg, #fbbf24, #d97706);
+      border-color: #fde68a; box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+    }
+    .step.playhead { outline: 2px solid #fff; outline-offset: -2px; filter: brightness(1.22); }
+    .step.peer-cursor::after {
+      content: ""; position: absolute; inset: 1px;
+      border: 2px solid var(--green); border-radius: 4px; pointer-events: none;
+    }
+
+    .section-divider { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 6px 2px 2px; }
+
+    .note-box {
+      margin-top: 12px; padding: 10px 12px; border-radius: 8px;
+      background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.28);
+      font-size: 0.78rem; color: #cbd5f5; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    .stem-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+    .stem-list { display: flex; flex-direction: column; gap: 8px; }
+    .stem-card {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 14px; background: var(--surface-2);
+      border: 1px solid var(--border); border-radius: 8px;
+    }
+    .stem-meta { display: flex; flex-direction: column; gap: 2px; }
+    .stem-title { font-size: 0.88rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .badge { font-size: 0.68rem; padding: 2px 6px; border-radius: 999px; background: rgba(34, 211, 238, 0.16); color: var(--melody); font-weight: 700; }
+    .badge-warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .stem-sub { font-size: 0.74rem; color: var(--muted); }
+
+    .jam-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; }
+    @media (max-width: 820px) { .jam-layout { grid-template-columns: 1fr; } }
+
+    .pad-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .jam-pad {
+      height: 76px; border-radius: 10px; border: 1px solid var(--border);
+      background: linear-gradient(180deg, #212636, #171a26); color: var(--text);
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; font-weight: 700; font-size: 0.82rem; transition: transform 0.06s ease, border-color 0.08s ease;
+      user-select: none;
+    }
+    .jam-pad span.key-hint { font-size: 0.68rem; color: var(--muted); font-weight: 500; }
+    .jam-pad.hit { transform: scale(0.95); border-color: var(--accent); background: linear-gradient(180deg, var(--accent), #4338ca); color: #fff; }
+    .jam-pad.drum-pad.hit { border-color: var(--drum); background: linear-gradient(180deg, var(--drum), #be123c); }
+
+    .chat-box { display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; height: 290px; overflow: hidden; }
+    .chat-log { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .chat-msg { background: var(--surface-2); padding: 7px 10px; border-radius: 8px; font-size: 0.78rem; }
+    .chat-msg strong { margin-right: 6px; color: var(--melody); }
+    .chat-msg .ts { color: var(--muted); font-size: 0.68rem; float: right; }
+    .chat-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--border); background: var(--surface); }
+    .chat-form input { flex: 1; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: #1f2536; color: #fff;
+      border: 1px solid var(--accent); padding: 10px 14px; border-radius: 9px;
+      font-size: 0.82rem; box-shadow: var(--shadow); opacity: 0; transform: translateY(10px);
+      pointer-events: none; transition: all 0.2s ease; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(5, 7, 12, 0.72);
+      place-items: center; z-index: 90; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: 100%; max-width: 560px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 12px; padding: 18px; box-shadow: var(--shadow);
+    }
+    .modal h3 { font-size: 1rem; margin-bottom: 8px; }
+    .modal label { display: block; font-size: 0.76rem; color: var(--muted); margin: 10px 0 4px; }
+    .modal input[type="text"], .modal textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem;
+    }
+    .modal textarea { height: 140px; margin: 6px 0 12px; }
+    .steps-ol { font-size: 0.78rem; color: #cbd5f5; padding-left: 18px; margin: 8px 0 12px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="logo">♫</div>
+        <div>
+          <h1>Music Make Together</h1>
+          <div class="brand-sub">サーバー不要・HTML1枚で動く共同作曲スタジオ</div>
+        </div>
+        <div class="room-pill">
+          <span class="dot-live" id="connDot"></span>
+          <span id="connLabel">同一ブラウザ同期</span>
+          <span>・ ROOM: <strong id="roomCode">MMT-2026</strong></span>
+        </div>
+      </div>
+      <div class="collab-bar">
+        <button class="btn btn-sm" id="cloudBtn">☁️ クラウド同期設定</button>
+        <button class="btn btn-sm btn-primary" id="copyRoomBtn">招待リンクをコピー</button>
+      </div>
+    </header>
+
+    <section class="transport">
+      <div class="transport-group">
+        <button class="btn btn-play" id="playBtn">▶ 再生</button>
+        <button class="btn btn-sm" id="stopBtn">■ 停止</button>
+        <div class="control-field">
+          <span>BPM</span>
+          <input type="range" id="bpmSlider" min="65" max="175" value="110" />
+          <strong id="bpmVal">110</strong>
+        </div>
+        <div class="control-field">
+          <span>スウィング</span>
+          <input type="range" id="swingSlider" min="0" max="45" value="8" />
+          <strong id="swingVal">8%</strong>
+        </div>
+        <div class="control-field">
+          <span>音量</span>
+          <input type="range" id="volSlider" min="0" max="100" value="75" />
+          <strong id="volVal">75</strong>
+        </div>
+      </div>
+      <div class="transport-group">
+        <select id="presetSelect" aria-label="プリセット">
+          <option value="pop">Pop Groove</option>
+          <option value="lofi">Lo-Fi Chill</option>
+          <option value="funk">Funky Beat</option>
+          <option value="empty">空のパターン</option>
+        </select>
+        <button class="btn btn-sm" id="wavExportBtn">WAV書き出し</button>
+        <button class="btn btn-sm" id="jsonModalBtn">JSON共有</button>
+      </div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="sequencer">1. 共同シーケンサー</button>
+      <button class="tab-btn" data-tab="stems">2. 録音・トラック重ね</button>
+      <button class="tab-btn" data-tab="jam">3. リアルタイム合奏パッド</button>
+    </nav>
+
+    <section class="panel active" id="tab-sequencer">
+      <div class="seq-toolbar">
+        <div class="transport-group">
+          <button class="btn btn-sm btn-active" id="patABtn">パターン A</button>
+          <button class="btn btn-sm" id="patBBtn">パターン B</button>
+          <button class="btn btn-sm" id="randomBtn">ランダム生成</button>
+          <button class="btn btn-sm" id="clearBtn">全消去</button>
+        </div>
+        <div class="control-field">
+          <span>操作: クリックでON/OFF ・ <strong>Space</strong> で再生/停止</span>
+        </div>
+      </div>
+
+      <div class="seq-scroll">
+        <div class="seq-grid" id="seqGrid"></div>
+      </div>
+
+      <div class="note-box">
+        <span id="syncHint">同じブラウザで2タブ開くと設定ゼロで即同期（BroadcastChannel）。離れた人と同期したいときは右上の <strong>「☁️ クラウド同期設定」</strong> に Firebase Realtime DB の URL を1行貼るだけです。</span>
+        <span id="activeNotesCount">有効ステップ: 0</span>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-stems">
+      <div class="stem-actions">
+        <button class="btn btn-primary" id="bounceStemBtn">＋ 今のシーケンサーをトラック化</button>
+        <button class="btn" id="recordMicBtn">● マイク録音（ブラウザ）</button>
+        <input type="text" id="stemCommentInput" placeholder="バージョンメモ（例: サビのビート追加）" style="min-width:240px;" />
+      </div>
+      <div class="stem-list" id="stemList"></div>
+      <div class="note-box" style="margin-top:14px;">
+        <span>スナップショット（パターン履歴）は同期中の相手とリアルタイム共有されます。マイク録音音声は各ブラウザ内に保存されます。</span>
+      </div>
+    </section>
+
+    <section class="panel" id="tab-jam">
+      <div class="jam-layout">
+        <div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">ドラムパッド（キー: Z / X / C / V）</div>
+          <div class="pad-grid" id="drumPadGrid"></div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">シンセパッド（キー: A / S / D / F / G / H / J / K）</div>
+          <div class="pad-grid" id="synthPadGrid"></div>
+        </div>
+        <div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:8px;">セッションチャット &amp; ログ</div>
+          <div class="chat-box">
+            <div class="chat-log" id="chatLog"></div>
+            <form class="chat-form" id="chatForm">
+              <input type="text" id="chatInput" placeholder="メッセージを送る…" autocomplete="off" />
+              <button class="btn btn-sm btn-primary" type="submit">送信</button>
+            </form>
+          </div>
+          <div class="note-box" style="margin-top:10px;">
+            <span>他のタブやクラウド接続先のメンバーがパッドを叩くと、この画面でも音と発光が連動します。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Cloud Sync Settings Modal -->
+  <div class="modal-backdrop" id="cloudModal">
+    <div class="modal">
+      <h3>☁️ クラウド同期設定（Firebase Realtime DB・無料枠OK）</h3>
+      <ol class="steps-ol">
+        <li>Firebase コンソールでプロジェクト作成 → <strong>Realtime Database</strong> を「テストモード」で開始。</li>
+        <li>表示される URL（例: <code>https://your-app-default-rtdb.asia-southeast1.firebasedatabase.app</code>）を下に入力して「接続して保存」。</li>
+        <li>以降は <code>server.js</code> なしで、<strong>「招待リンクをコピー」</strong>を相手に送るだけで世界中と同期できます。</li>
+      </ol>
+      <label for="fbUrlInput">Firebase Realtime Database URL（空にすると同一ブラウザ同期のみ）</label>
+      <input type="text" id="fbUrlInput" placeholder="https://xxxx-default-rtdb.asia-southeast1.firebasedatabase.app" />
+      <label for="roomInput">ルームID</label>
+      <input type="text" id="roomInput" placeholder="MMT-2026" />
+      <label for="userNameInput">あなたの表示名</label>
+      <input type="text" id="userNameInput" placeholder="例: Akito" />
+      <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px; flex-wrap:wrap;">
+        <button class="btn btn-sm" id="cloudClearBtn">切断（ローカルのみ）</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm btn-primary" id="cloudSaveBtn">接続して保存</button>
+          <button class="btn btn-sm" id="cloudCloseBtn">閉じる</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JSON Modal -->
+  <div class="modal-backdrop" id="jsonModal">
+    <div class="modal">
+      <h3>パターンデータのJSON共有（コピー / 読み込み）</h3>
+      <p style="font-size:0.78rem; color:var(--muted);">離れた相手にこのテキストを送るだけで、同じ曲データ（BPM・A/Bパターン）を共有できます。</p>
+      <textarea id="jsonTextarea"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-sm" id="jsonImportBtn">テキストを読み込む</button>
+        <button class="btn btn-sm btn-primary" id="jsonCopyBtn">コピー</button>
+        <button class="btn btn-sm" id="jsonCloseBtn">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STEPS = 16;
+      const CLIENT_ID = 'c-' + Math.random().toString(36).slice(2, 9);
+      const params = new URLSearchParams(location.search);
+
+      let roomCode = (params.get('room') || 'MMT-2026').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'MMT-2026';
+      let fbDbUrl = normalizeDbUrl(params.get('db') || safeGet('mmt_fb_url') || '');
+      let userName = safeGet('mmt_user_name') || 'Guest-' + CLIENT_ID.slice(2, 5).toUpperCase();
+
+      function normalizeDbUrl(raw) {
+        const s = String(raw || '').trim().replace(/\/+$/, '');
+        if (!s || !s.startsWith('https://')) return '';
+        return s;
+      }
+
+      function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+      function safeSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+      function safeDel(k) { try { localStorage.removeItem(k); } catch {} }
+
+      document.getElementById('roomCode').textContent = roomCode;
+
+      const TRACKS = [
+        { id: 'kick', label: 'Kick', group: 'drum', freq: 120 },
+        { id: 'snare', label: 'Snare', group: 'drum', freq: 180 },
+        { id: 'hihat', label: 'Closed Hat', group: 'drum', freq: 8000 },
+        { id: 'openhat', label: 'Open Hat', group: 'drum', freq: 7200 },
+        { id: 'clap', label: 'Clap', group: 'drum', freq: 1200 },
+        { id: 'm_c5', label: 'Synth C5', group: 'melody', freq: 523.25 },
+        { id: 'm_a4', label: 'Synth A4', group: 'melody', freq: 440.00 },
+        { id: 'm_g4', label: 'Synth G4', group: 'melody', freq: 392.00 },
+        { id: 'm_e4', label: 'Synth E4', group: 'melody', freq: 329.63 },
+        { id: 'm_d4', label: 'Synth D4', group: 'melody', freq: 293.66 },
+        { id: 'm_c4', label: 'Synth C4', group: 'melody', freq: 261.63 },
+        { id: 'b_a2', label: 'Bass A2', group: 'bass', freq: 110.00 },
+        { id: 'b_g2', label: 'Bass G2', group: 'bass', freq: 98.00 },
+        { id: 'b_f2', label: 'Bass F2', group: 'bass', freq: 87.31 },
+        { id: 'b_c2', label: 'Bass C2', group: 'bass', freq: 65.41 },
+      ];
+
+      function makeEmptyPattern() {
+        const p = {};
+        TRACKS.forEach(t => { p[t.id] = Array(STEPS).fill(false); });
+        return p;
+      }
+
+      const PRESETS = {
+        pop: {
+          bpm: 110, swing: 8,
+          A: {
+            kick: [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,0],
+            snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            hihat: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,1],
+            openhat: [0,0,0,0, 0,0,0,1, 0,0,0,0, 0,0,0,0],
+            clap: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            m_c5: [0,0,1,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
+            m_a4: [0,0,0,0, 0,0,1,0, 0,0,0,0, 0,0,1,0],
+            m_g4: [1,0,0,0, 0,0,0,0, 0,1,0,0, 1,0,0,0],
+            m_e4: [0,0,0,0, 1,0,0,0, 1,0,0,0, 0,0,0,0],
+            m_d4: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,1,0,0],
+            m_c4: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_a2: [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+            b_g2: [0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,0],
+            b_f2: [0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_c2: [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+          },
+          B: {
+            kick: [1,0,0,1, 0,0,1,0, 1,0,0,0, 1,0,1,0],
+            snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+            hihat: [1,1,1,0, 1,1,1,0, 1,1,1,0, 1,0,1,0],
+            openhat: [0,0,0,0, 0,0,0,0, 0,0,0,1, 0,0,0,1],
+            clap: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            m_c5: [1,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0],
+            m_a4: [0,0,1,0, 0,0,0,0, 1,0,0,0, 0,0,1,0],
+            m_g4: [0,0,0,0, 1,0,0,0, 0,0,1,0, 0,0,0,0],
+            m_e4: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,1,0,0],
+            m_d4: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            m_c4: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_a2: [0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_g2: [0,0,0,0, 0,0,0,0, 1,0,0,0, 1,0,0,0],
+            b_f2: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_c2: [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+          }
+        },
+        lofi: {
+          bpm: 82, swing: 26,
+          A: {
+            kick: [1,0,0,0, 0,0,1,0, 0,0,1,0, 0,0,0,0],
+            snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            hihat: [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+            openhat: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,1],
+            clap: [0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,0],
+            m_c5: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            m_a4: [1,0,0,0, 0,0,0,0, 0,0,1,0, 0,0,0,0],
+            m_g4: [0,0,0,0, 1,0,0,0, 0,0,0,0, 0,0,1,0],
+            m_e4: [1,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+            m_d4: [0,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0],
+            m_c4: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_a2: [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+            b_g2: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_f2: [0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,0,0],
+            b_c2: [1,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+          },
+          B: null
+        },
+        funk: {
+          bpm: 118, swing: 18,
+          A: {
+            kick: [1,0,0,1, 0,0,0,0, 1,0,1,0, 0,0,0,0],
+            snare: [0,0,0,0, 1,0,0,1, 0,1,0,0, 1,0,0,0],
+            hihat: [1,1,1,1, 1,0,1,1, 1,1,1,0, 1,1,1,0],
+            openhat: [0,0,0,0, 0,1,0,0, 0,0,0,1, 0,0,0,1],
+            clap: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+            m_c5: [0,0,0,0, 0,0,0,1, 0,0,0,0, 0,0,0,0],
+            m_a4: [0,0,1,0, 0,0,0,0, 0,0,1,0, 0,1,0,0],
+            m_g4: [1,0,0,0, 0,0,1,0, 0,0,0,0, 1,0,0,0],
+            m_e4: [0,0,0,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+            m_d4: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            m_c4: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_a2: [0,0,0,0, 1,0,0,1, 0,0,0,0, 0,0,0,0],
+            b_g2: [0,0,0,0, 0,0,0,0, 0,0,0,0, 1,0,1,0],
+            b_f2: [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0],
+            b_c2: [1,0,1,0, 0,0,0,0, 1,0,0,0, 0,0,0,0],
+          },
+          B: null
+        },
+        empty: { bpm: 110, swing: 0, A: makeEmptyPattern(), B: makeEmptyPattern() }
+      };
+
+      const state = {
+        bpm: 110,
+        swing: 8,
+        volume: 0.75,
+        activePattern: 'A',
+        patterns: { A: makeEmptyPattern(), B: makeEmptyPattern() },
+        muted: {},
+        solo: {},
+        isPlaying: false,
+        currentStep: -1,
+        peerCursor: null,
+        stems: [],
+        chat: [
+          { author: 'System', text: 'ルームに接続しました。設定ゼロで同じブラウザの複数タブと即同期します。', ts: nowTime() }
+        ]
+      };
+
+      function nowTime() {
+        return new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function clonePresetPattern(raw) {
+        const out = makeEmptyPattern();
+        if (!raw) return out;
+        TRACKS.forEach(t => { if (raw[t.id]) out[t.id] = raw[t.id].map(Boolean); });
+        return out;
+      }
+
+      function applyTransportUI() {
+        document.getElementById('bpmSlider').value = state.bpm;
+        document.getElementById('bpmVal').textContent = state.bpm;
+        document.getElementById('swingSlider').value = state.swing;
+        document.getElementById('swingVal').textContent = state.swing + '%';
+      }
+
+      function saveLocal() {
+        safeSet(`mmt_sl_${roomCode}`, JSON.stringify({ bpm: state.bpm, swing: state.swing, patterns: state.patterns }));
+      }
+
+      function restoreLocal() {
+        try {
+          const raw = safeGet(`mmt_sl_${roomCode}`);
+          if (!raw) return false;
+          const data = JSON.parse(raw);
+          if (data && data.patterns && data.patterns.A && data.patterns.B) {
+            state.bpm = data.bpm || 110;
+            state.swing = data.swing || 0;
+            state.patterns = data.patterns;
+            applyTransportUI();
+            return true;
+          }
+        } catch {}
+        return false;
+      }
+
+      // ---- Dual Serverless Sync (BroadcastChannel + Firebase RTDB SSE/REST) ----
+      let bc = null;
+      let fbSource = null;
+      let lastJamTs = 0;
+
+      function setConnStatus(mode, text) {
+        const dot = document.getElementById('connDot');
+        const label = document.getElementById('connLabel');
+        dot.className = 'dot-live ' + mode;
+        label.textContent = text;
+      }
+
+      function initBroadcastChannel() {
+        if (bc) { bc.close(); bc = null; }
+        if (typeof BroadcastChannel === 'undefined') return;
+        bc = new BroadcastChannel(`mmt_room_${roomCode}`);
+        bc.onmessage = (ev) => {
+          const msg = ev.data;
+          if (!msg || msg.sender === CLIENT_ID) return;
+          handleRemoteEvent(msg);
+        };
+      }
+
+      function emitLocal(msg) {
+        if (bc) {
+          bc.postMessage({ ...msg, sender: CLIENT_ID });
+        }
+      }
+
+      async function fbRequest(subPath, method, body) {
+        if (!fbDbUrl) return null;
+        try {
+          const url = `${fbDbUrl}/rooms/${encodeURIComponent(roomCode)}${subPath}.json`;
+          const res = await fetch(url, {
+            method,
+            headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+            body: body !== undefined ? JSON.stringify(body) : undefined
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          setConnStatus('warn', 'クラウド接続エラー');
+          return null;
+        }
+      }
+
+      function disconnectFirebase() {
+        if (fbSource) { fbSource.close(); fbSource = null; }
+      }
+
+      function connectFirebase() {
+        disconnectFirebase();
+        if (!fbDbUrl) {
+          setConnStatus('', '同一ブラウザ同期');
+          return;
+        }
+        setConnStatus('warn', 'クラウド接続中…');
+
+        // 初期データ取得（空なら自分の状態をシード）
+        fbRequest('', 'GET').then(data => {
+          if (data && data.patterns && data.patterns.A) {
+            state.patterns = data.patterns;
+            if (data.transport) {
+              state.bpm = Number(data.transport.bpm) || state.bpm;
+              state.swing = Number(data.transport.swing) || state.swing;
+            }
+            if (data.stems && typeof data.stems === 'object') {
+              state.stems = Object.values(data.stems).sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0));
+              renderStems();
+            }
+            if (data.chat && typeof data.chat === 'object') {
+              state.chat = Object.values(data.chat).slice(-100);
+              renderChat();
+            }
+            applyTransportUI();
+            renderGrid();
+            saveLocal();
+          } else {
+            fbRequest('', 'PATCH', {
+              transport: { bpm: state.bpm, swing: state.swing, sender: CLIENT_ID },
+              patterns: state.patterns
+            });
+          }
+        });
+
+        // Server-Sent Events (Firebase RTDB streaming REST)
+        try {
+          const sseUrl = `${fbDbUrl}/rooms/${encodeURIComponent(roomCode)}.json`;
+          fbSource = new EventSource(sseUrl);
+          fbSource.addEventListener('open', () => {
+            setConnStatus('cloud', 'クラウド同期中');
+          });
+          fbSource.addEventListener('put', (e) => {
+            try {
+              const payload = JSON.parse(e.data);
+              applyFirebasePatch(payload.path, payload.data);
+            } catch {}
+          });
+          fbSource.addEventListener('patch', (e) => {
+            try {
+              const payload = JSON.parse(e.data);
+              applyFirebasePatch(payload.path, payload.data);
+            } catch {}
+          });
+          fbSource.addEventListener('error', () => {
+            setConnStatus('warn', 'クラウド再接続中…');
+          });
+        } catch {
+          setConnStatus('warn', 'クラウド接続エラー');
+        }
+      }
+
+      function applyFirebasePatch(path, data) {
+        if (!path || data === undefined) return;
+        if (path === '/') {
+          if (!data) return;
+          if (data.patterns && data.patterns.A) {
+            state.patterns = data.patterns;
+            renderGrid();
+          }
+          if (data.transport) {
+            state.bpm = Number(data.transport.bpm) || state.bpm;
+            state.swing = Number(data.transport.swing) || state.swing;
+            applyTransportUI();
+          }
+          if (data.stems && typeof data.stems === 'object') {
+            state.stems = Object.values(data.stems).sort((a, b) => (b.createdMs || 0) - (a.createdMs || 0));
+            renderStems();
+          }
+          if (data.chat && typeof data.chat === 'object') {
+            state.chat = Object.values(data.chat).slice(-100);
+            renderChat();
+          }
+          return;
+        }
+        // Individual step update: /patterns/A/kick/0
+        const stepMatch = path.match(/^\/patterns\/([AB])\/([^/]+)\/(\d+)$/);
+        if (stepMatch) {
+          const [, pk, tid, sIdx] = stepMatch;
+          const idx = Number(sIdx);
+          if (state.patterns[pk] && state.patterns[pk][tid]) {
+            state.patterns[pk][tid][idx] = !!data;
+            if (state.activePattern === pk) renderGrid();
+            saveLocal();
+          }
+          return;
+        }
+        if (path === '/patterns' && data && data.A && data.B) {
+          state.patterns = data;
+          renderGrid();
+          saveLocal();
+          return;
+        }
+        if (path === '/transport' && data && data.sender !== CLIENT_ID) {
+          if (typeof data.bpm === 'number') state.bpm = data.bpm;
+          if (typeof data.swing === 'number') state.swing = data.swing;
+          applyTransportUI();
+          saveLocal();
+          return;
+        }
+        if (path === '/jam' && data && data.sender !== CLIENT_ID && (data.ts || 0) > lastJamTs) {
+          lastJamTs = data.ts;
+          playRemoteJam(data);
+          return;
+        }
+        if (path.startsWith('/chat/') && data && data.text && data.sender !== CLIENT_ID) {
+          state.chat.push(data);
+          renderChat();
+          return;
+        }
+        if (path.startsWith('/stems/')) {
+          const id = path.replace('/stems/', '');
+          if (data === null) {
+            state.stems = state.stems.filter(s => s.id !== id);
+            renderStems();
+          } else if (data && data.id && data.sender !== CLIENT_ID) {
+            if (!state.stems.some(s => s.id === data.id)) {
+              state.stems.unshift(data);
+              renderStems();
+            }
+          }
+        }
+      }
+
+      function handleRemoteEvent(msg) {
+        if (msg.type === 'step_toggle') {
+          const { patternKey, trackId, step, value } = msg;
+          if (state.patterns[patternKey] && state.patterns[patternKey][trackId]) {
+            state.patterns[patternKey][trackId][step] = !!value;
+            state.peerCursor = { patternKey, trackId, step };
+            if (state.activePattern === patternKey) renderGrid();
+            saveLocal();
+          }
+        } else if (msg.type === 'cursor') {
+          state.peerCursor = { patternKey: msg.patternKey, trackId: msg.trackId, step: msg.step };
+          if (state.activePattern === msg.patternKey) renderGrid();
+        } else if (msg.type === 'transport') {
+          state.bpm = msg.bpm;
+          state.swing = msg.swing;
+          applyTransportUI();
+          saveLocal();
+        } else if (msg.type === 'pattern_replace') {
+          state.patterns = msg.patterns;
+          state.bpm = msg.bpm;
+          state.swing = msg.swing;
+          applyTransportUI();
+          renderGrid();
+          saveLocal();
+          showToast(`${msg.author || '別タブ'} がパターンを更新しました`);
+        } else if (msg.type === 'stem_add') {
+          if (!state.stems.some(s => s.id === msg.stem.id)) {
+            state.stems.unshift(msg.stem);
+            renderStems();
+          }
+        } else if (msg.type === 'stem_delete') {
+          state.stems = state.stems.filter(s => s.id !== msg.id);
+          renderStems();
+        } else if (msg.type === 'chat') {
+          state.chat.push(msg.entry);
+          renderChat();
+        } else if (msg.type === 'jam_hit') {
+          playRemoteJam(msg);
+        }
+      }
+
+      function playRemoteJam(data) {
+        ensureAudio();
+        triggerSound(audioCtx, masterGain, noiseBuffer, data.trackId, data.freq || 120, audioCtx.currentTime);
+        const el = data.key ? document.querySelector(`.jam-pad[data-key="${data.key}"]`) : null;
+        if (el) {
+          el.classList.add('hit');
+          setTimeout(() => el.classList.remove('hit'), 140);
+        }
+      }
+
+      function loadPreset(key, silent = false, syncOut = true) {
+        const p = PRESETS[key] || PRESETS.pop;
+        state.bpm = p.bpm;
+        state.swing = p.swing;
+        state.patterns.A = clonePresetPattern(p.A);
+        state.patterns.B = p.B ? clonePresetPattern(p.B) : clonePresetPattern(p.A);
+        applyTransportUI();
+        renderGrid();
+        saveLocal();
+        if (syncOut) {
+          emitLocal({ type: 'pattern_replace', patterns: state.patterns, bpm: state.bpm, swing: state.swing, author: userName });
+          fbRequest('', 'PATCH', { patterns: state.patterns, transport: { bpm: state.bpm, swing: state.swing, sender: CLIENT_ID } });
+        }
+        if (!silent) showToast(`プリセット「${key}」を読み込みました`);
+      }
+
+      // ---- Web Audio Engine ----
+      let audioCtx = null;
+      let masterGain = null;
+      let noiseBuffer = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = state.volume;
+          masterGain.connect(audioCtx.destination);
+          const bufferSize = audioCtx.sampleRate * 0.5;
+          noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function triggerSound(ctx, dest, nBuf, trackId, freq, time) {
+        if (trackId === 'kick') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(145, time);
+          osc.frequency.exponentialRampToValueAtTime(42, time + 0.13);
+          gain.gain.setValueAtTime(0.95, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
+          osc.connect(gain); gain.connect(dest);
+          osc.start(time); osc.stop(time + 0.25);
+        } else if (trackId === 'snare') {
+          const noise = ctx.createBufferSource();
+          noise.buffer = nBuf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass'; filter.frequency.setValueAtTime(1900, time);
+          const nGain = ctx.createGain();
+          nGain.gain.setValueAtTime(0.55, time); nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
+          noise.connect(filter); filter.connect(nGain); nGain.connect(dest);
+          noise.start(time); noise.stop(time + 0.17);
+          const osc = ctx.createOscillator();
+          const oGain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(185, time); osc.frequency.exponentialRampToValueAtTime(95, time + 0.08);
+          oGain.gain.setValueAtTime(0.45, time); oGain.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+          osc.connect(oGain); oGain.connect(dest);
+          osc.start(time); osc.stop(time + 0.11);
+        } else if (trackId === 'hihat' || trackId === 'openhat') {
+          const dur = trackId === 'openhat' ? 0.22 : 0.05;
+          const noise = ctx.createBufferSource();
+          noise.buffer = nBuf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'highpass'; filter.frequency.setValueAtTime(7000, time);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(trackId === 'openhat' ? 0.26 : 0.22, time);
+          gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+          noise.connect(filter); filter.connect(gain); gain.connect(dest);
+          noise.start(time); noise.stop(time + dur + 0.01);
+        } else if (trackId === 'clap') {
+          [0, 0.012, 0.024].forEach(offset => {
+            const noise = ctx.createBufferSource();
+            noise.buffer = nBuf;
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass'; filter.frequency.setValueAtTime(1250, time + offset); filter.Q.value = 1.2;
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.32, time + offset); gain.gain.exponentialRampToValueAtTime(0.001, time + offset + 0.12);
+            noise.connect(filter); filter.connect(gain); gain.connect(dest);
+            noise.start(time + offset); noise.stop(time + offset + 0.13);
+          });
+        } else if (trackId.startsWith('m_')) {
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, time);
+          filter.type = 'lowpass'; filter.frequency.setValueAtTime(2400, time); filter.frequency.exponentialRampToValueAtTime(650, time + 0.22);
+          gain.gain.setValueAtTime(0.001, time); gain.gain.linearRampToValueAtTime(0.28, time + 0.01); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+          osc.connect(filter); filter.connect(gain); gain.connect(dest);
+          osc.start(time); osc.stop(time + 0.29);
+        } else if (trackId.startsWith('b_')) {
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, time);
+          filter.type = 'lowpass'; filter.frequency.setValueAtTime(420, time); filter.frequency.exponentialRampToValueAtTime(140, time + 0.24);
+          gain.gain.setValueAtTime(0.34, time); gain.gain.exponentialRampToValueAtTime(0.001, time + 0.28);
+          osc.connect(filter); filter.connect(gain); gain.connect(dest);
+          osc.start(time); osc.stop(time + 0.29);
+        }
+      }
+
+      let timerId = null, nextNoteTime = 0, schedStep = 0;
+
+      function isTrackAudible(trackId) {
+        const hasSolo = Object.values(state.solo).some(Boolean);
+        return hasSolo ? !!state.solo[trackId] : !state.muted[trackId];
+      }
+
+      function scheduleStep(step, time) {
+        const pat = state.patterns[state.activePattern];
+        TRACKS.forEach(t => {
+          if (pat[t.id] && pat[t.id][step] && isTrackAudible(t.id)) {
+            triggerSound(audioCtx, masterGain, noiseBuffer, t.id, t.freq, time);
+          }
+        });
+        const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+        setTimeout(() => {
+          if (!state.isPlaying) return;
+          state.currentStep = step;
+          highlightPlayhead(step);
+        }, delayMs);
+      }
+
+      function scheduler() {
+        while (nextNoteTime < audioCtx.currentTime + 0.1) {
+          scheduleStep(schedStep, nextNoteTime);
+          const sixteenth = 60.0 / state.bpm / 4.0;
+          const swingOffset = (schedStep % 2 === 0 ? 1 : -1) * sixteenth * (state.swing / 100) * 0.65;
+          nextNoteTime += Math.max(0.03, sixteenth + swingOffset);
+          schedStep = (schedStep + 1) % STEPS;
+        }
+        timerId = setTimeout(scheduler, 25);
+      }
+
+      function startPlay() {
+        ensureAudio();
+        if (state.isPlaying) return;
+        state.isPlaying = true;
+        schedStep = 0;
+        nextNoteTime = audioCtx.currentTime + 0.03;
+        document.getElementById('playBtn').textContent = '⏸ 一時停止';
+        document.getElementById('playBtn').classList.add('playing');
+        scheduler();
+      }
+
+      function stopPlay() {
+        state.isPlaying = false;
+        if (timerId) clearTimeout(timerId);
+        timerId = null;
+        state.currentStep = -1;
+        highlightPlayhead(-1);
+        document.getElementById('playBtn').textContent = '▶ 再生';
+        document.getElementById('playBtn').classList.remove('playing');
+      }
+
+      function highlightPlayhead(step) {
+        document.querySelectorAll('.step.playhead').forEach(el => el.classList.remove('playhead'));
+        document.querySelectorAll('.step-num.current').forEach(el => el.classList.remove('current'));
+        if (step >= 0) {
+          document.querySelectorAll(`.step[data-step="${step}"]`).forEach(el => el.classList.add('playhead'));
+          const num = document.querySelector(`.step-num[data-step="${step}"]`);
+          if (num) num.classList.add('current');
+        }
+      }
+
+      function renderGrid() {
+        const grid = document.getElementById('seqGrid');
+        grid.innerHTML = '';
+        const pat = state.patterns[state.activePattern];
+
+        const hdr = document.createElement('div');
+        hdr.className = 'seq-row seq-header';
+        hdr.innerHTML = '<div></div>' + Array.from({ length: STEPS }, (_, i) =>
+          `<div class="step-num ${i % 4 === 0 ? 'beat' : ''}" data-step="${i}">${i + 1}</div>`
+        ).join('');
+        grid.appendChild(hdr);
+
+        let lastGroup = '';
+        const groupTitles = { drum: 'DRUMS / ビート', melody: 'SYNTH / メロディ (Cペンタトニック)', bass: 'BASS / ベース' };
+        let activeCount = 0;
+
+        TRACKS.forEach(t => {
+          if (t.group !== lastGroup) {
+            const div = document.createElement('div');
+            div.className = 'section-divider';
+            div.textContent = groupTitles[t.group];
+            grid.appendChild(div);
+            lastGroup = t.group;
+          }
+
+          const row = document.createElement('div');
+          row.className = 'seq-row';
+
+          const info = document.createElement('div');
+          info.className = `track-info ${t.group}`;
+          info.innerHTML = `
+            <span class="track-name" title="クリックで試聴">${t.label}</span>
+            <div class="track-btns">
+              <button class="mini-btn ${state.muted[t.id] ? 'muted' : ''}" data-action="mute" data-track="${t.id}" title="ミュート">M</button>
+              <button class="mini-btn ${state.solo[t.id] ? 'solo' : ''}" data-action="solo" data-track="${t.id}" title="ソロ">S</button>
+            </div>
+          `;
+          info.querySelector('.track-name').addEventListener('click', () => {
+            ensureAudio();
+            triggerSound(audioCtx, masterGain, noiseBuffer, t.id, t.freq, audioCtx.currentTime);
+          });
+          row.appendChild(info);
+
+          for (let s = 0; s < STEPS; s++) {
+            const btn = document.createElement('button');
+            const isOn = !!pat[t.id][s];
+            if (isOn) activeCount++;
+            btn.className = `step ${t.group} ${isOn ? 'active' : ''} ${s % 4 === 0 ? 'beat-start' : ''}`;
+            if (state.peerCursor && state.peerCursor.patternKey === state.activePattern && state.peerCursor.trackId === t.id && state.peerCursor.step === s) {
+              btn.classList.add('peer-cursor');
+            }
+            btn.dataset.track = t.id;
+            btn.dataset.step = s;
+            btn.addEventListener('click', () => {
+              ensureAudio();
+              const nextVal = !pat[t.id][s];
+              pat[t.id][s] = nextVal;
+              if (nextVal) triggerSound(audioCtx, masterGain, noiseBuffer, t.id, t.freq, audioCtx.currentTime);
+              btn.classList.toggle('active', nextVal);
+              updateActiveCount();
+              saveLocal();
+              emitLocal({ type: 'step_toggle', patternKey: state.activePattern, trackId: t.id, step: s, value: nextVal });
+              fbRequest(`/patterns/${state.activePattern}/${t.id}/${s}`, 'PUT', nextVal);
+            });
+            btn.addEventListener('pointerenter', () => {
+              emitLocal({ type: 'cursor', patternKey: state.activePattern, trackId: t.id, step: s });
+            });
+            row.appendChild(btn);
+          }
+          grid.appendChild(row);
+        });
+
+        grid.querySelectorAll('.mini-btn').forEach(b => {
+          b.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = b.dataset.track;
+            if (b.dataset.action === 'mute') state.muted[id] = !state.muted[id];
+            else state.solo[id] = !state.solo[id];
+            renderGrid();
+          });
+        });
+
+        document.getElementById('activeNotesCount').textContent = `有効ステップ: ${activeCount}`;
+        if (state.currentStep >= 0) highlightPlayhead(state.currentStep);
+      }
+
+      function updateActiveCount() {
+        const pat = state.patterns[state.activePattern];
+        let count = 0;
+        TRACKS.forEach(t => { pat[t.id].forEach(v => { if (v) count++; }); });
+        document.getElementById('activeNotesCount').textContent = `有効ステップ: ${count}`;
+      }
+
+      async function exportWav() {
+        const dur = (60 / state.bpm) * 4;
+        const sampleRate = 44100;
+        const offline = new OfflineAudioContext(2, Math.ceil(dur * sampleRate), sampleRate);
+        const dest = offline.createGain();
+        dest.gain.value = state.volume;
+        dest.connect(offline.destination);
+        const nBuf = offline.createBuffer(1, sampleRate * 0.5, sampleRate);
+        const nd = nBuf.getChannelData(0);
+        for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+        const pat = state.patterns[state.activePattern];
+        let tCursor = 0.02;
+        for (let s = 0; s < STEPS; s++) {
+          TRACKS.forEach(t => {
+            if (pat[t.id][s] && isTrackAudible(t.id)) triggerSound(offline, dest, nBuf, t.id, t.freq, tCursor);
+          });
+          const sixteenth = 60.0 / state.bpm / 4.0;
+          const swingOffset = (s % 2 === 0 ? 1 : -1) * sixteenth * (state.swing / 100) * 0.65;
+          tCursor += Math.max(0.03, sixteenth + swingOffset);
+        }
+        const rendered = await offline.startRendering();
+        const blob = audioBufferToWavBlob(rendered);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `mmt_${state.activePattern}_${state.bpm}bpm.wav`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('WAVファイルを書き出しました');
+      }
+
+      function audioBufferToWavBlob(buffer) {
+        const numCh = buffer.numberOfChannels;
+        const length = buffer.length * numCh * 2 + 44;
+        const out = new ArrayBuffer(length);
+        const view = new DataView(out);
+        const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+        writeStr(0, 'RIFF'); view.setUint32(4, length - 8, true); writeStr(8, 'WAVE');
+        writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+        view.setUint16(22, numCh, true); view.setUint32(24, buffer.sampleRate, true);
+        view.setUint32(28, buffer.sampleRate * numCh * 2, true); view.setUint16(32, numCh * 2, true);
+        view.setUint16(34, 16, true); writeStr(36, 'data'); view.setUint32(40, buffer.length * numCh * 2, true);
+        const chData = [];
+        for (let i = 0; i < numCh; i++) chData.push(buffer.getChannelData(i));
+        let offset = 44;
+        for (let i = 0; i < buffer.length; i++) {
+          for (let c = 0; c < numCh; c++) {
+            const s = Math.max(-1, Math.min(1, chData[c][i]));
+            view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            offset += 2;
+          }
+        }
+        return new Blob([out], { type: 'audio/wav' });
+      }
+
+      function renderStems() {
+        const list = document.getElementById('stemList');
+        list.innerHTML = '';
+        if (state.stems.length === 0) {
+          list.innerHTML = '<div style="font-size:0.8rem; color:var(--muted); padding:8px 0;">まだスナップショットがありません。「＋ 今のシーケンサーをトラック化」から追加できます。</div>';
+          return;
+        }
+        state.stems.forEach(stem => {
+          const card = document.createElement('div');
+          card.className = 'stem-card';
+          card.innerHTML = `
+            <div class="stem-meta">
+              <div class="stem-title">
+                <span>${escapeHtml(stem.name)}</span>
+                <span class="badge">${escapeHtml(stem.version)}</span>
+                ${stem.type === 'audio' ? '<span class="badge badge-warn">録音音声</span>' : ''}
+              </div>
+              <div class="stem-sub">${escapeHtml(stem.author)} ・ ${escapeHtml(stem.createdAt)} ・ ${escapeHtml(stem.note || 'メモなし')}</div>
+            </div>
+            <div class="transport-group">
+              ${stem.type === 'pattern'
+                ? `<button class="btn btn-sm" data-load-stem="${stem.id}">シーケンサーに復元</button>`
+                : `<audio controls src="${stem.url}" style="height:30px; max-width:210px;"></audio>`}
+              <button class="btn btn-sm" data-del-stem="${stem.id}">削除</button>
+            </div>
+          `;
+          list.appendChild(card);
+        });
+
+        list.querySelectorAll('[data-load-stem]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const st = state.stems.find(x => x.id === btn.dataset.loadStem);
+            if (st && st.pattern) {
+              state.patterns[state.activePattern] = JSON.parse(JSON.stringify(st.pattern));
+              state.bpm = st.bpm;
+              applyTransportUI();
+              renderGrid();
+              saveLocal();
+              emitLocal({ type: 'pattern_replace', patterns: state.patterns, bpm: state.bpm, swing: state.swing, author: userName });
+              fbRequest('', 'PATCH', { patterns: state.patterns, transport: { bpm: state.bpm, swing: state.swing, sender: CLIENT_ID } });
+              showToast(`「${st.name} (${st.version})」を復元しました`);
+            }
+          });
+        });
+
+        list.querySelectorAll('[data-del-stem]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.delStem;
+            state.stems = state.stems.filter(x => x.id !== id);
+            renderStems();
+            emitLocal({ type: 'stem_delete', id });
+            fbRequest(`/stems/${id}`, 'DELETE');
+          });
+        });
+      }
+
+      let mediaRecorder = null, recChunks = [], isRecording = false;
+      async function toggleRecordMic() {
+        const btn = document.getElementById('recordMicBtn');
+        if (isRecording && mediaRecorder) {
+          mediaRecorder.stop(); isRecording = false;
+          btn.textContent = '● マイク録音（ブラウザ）'; btn.classList.remove('btn-primary');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('この環境ではマイク録音を利用できません'); return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          recChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recChunks, { type: 'audio/webm' });
+            const url = URL.createObjectURL(blob);
+            const note = document.getElementById('stemCommentInput').value.trim();
+            state.stems.unshift({
+              id: 'stem-' + Date.now(), name: `ボーカル/楽器テイク #${state.stems.length + 1}`,
+              author: userName, version: `v${state.stems.length + 1}`,
+              note: note || 'マイク録音トラック（ローカル）', type: 'audio', url,
+              createdAt: nowTime(), createdMs: Date.now()
+            });
+            document.getElementById('stemCommentInput').value = '';
+            stream.getTracks().forEach(t => t.stop());
+            renderStems();
+            showToast('録音トラックを追加しました');
+          };
+          mediaRecorder.start(); isRecording = true;
+          btn.textContent = '■ 録音停止'; btn.classList.add('btn-primary');
+        } catch {
+          showToast('マイクへのアクセスが許可されていません');
+        }
+      }
+
+      const DRUM_PADS = [
+        { key: 'z', track: 'kick', label: 'Kick' },
+        { key: 'x', track: 'snare', label: 'Snare' },
+        { key: 'c', track: 'hihat', label: 'Hi-Hat' },
+        { key: 'v', track: 'clap', label: 'Clap' }
+      ];
+      const SYNTH_PADS = [
+        { key: 'a', track: 'm_c4', label: 'C4', freq: 261.63 },
+        { key: 's', track: 'm_d4', label: 'D4', freq: 293.66 },
+        { key: 'd', track: 'm_e4', label: 'E4', freq: 329.63 },
+        { key: 'f', track: 'm_g4', label: 'G4', freq: 392.00 },
+        { key: 'g', track: 'm_a4', label: 'A4', freq: 440.00 },
+        { key: 'h', track: 'm_c5', label: 'C5', freq: 523.25 },
+        { key: 'j', track: 'b_f2', label: 'Bass F', freq: 87.31 },
+        { key: 'k', track: 'b_c2', label: 'Bass C', freq: 65.41 }
+      ];
+
+      function renderPads() {
+        const dg = document.getElementById('drumPadGrid');
+        const sg = document.getElementById('synthPadGrid');
+        dg.innerHTML = ''; sg.innerHTML = '';
+        DRUM_PADS.forEach(p => {
+          const el = document.createElement('button');
+          el.className = 'jam-pad drum-pad'; el.dataset.key = p.key;
+          el.innerHTML = `<span>${p.label}</span><span class="key-hint">Key: ${p.key.toUpperCase()}</span>`;
+          el.addEventListener('pointerdown', () => hitPad(p, el));
+          dg.appendChild(el);
+        });
+        SYNTH_PADS.forEach(p => {
+          const el = document.createElement('button');
+          el.className = 'jam-pad'; el.dataset.key = p.key;
+          el.innerHTML = `<span>${p.label}</span><span class="key-hint">Key: ${p.key.toUpperCase()}</span>`;
+          el.addEventListener('pointerdown', () => hitPad(p, el));
+          sg.appendChild(el);
+        });
+      }
+
+      function hitPad(pad, el) {
+        ensureAudio();
+        triggerSound(audioCtx, masterGain, noiseBuffer, pad.track, pad.freq || 120, audioCtx.currentTime);
+        const evt = { type: 'jam_hit', trackId: pad.track, freq: pad.freq || 120, key: pad.key, ts: Date.now(), sender: CLIENT_ID };
+        emitLocal(evt);
+        fbRequest('/jam', 'PUT', evt);
+        if (el) {
+          el.classList.add('hit');
+          setTimeout(() => el.classList.remove('hit'), 140);
+        }
+      }
+
+      function renderChat() {
+        const log = document.getElementById('chatLog');
+        log.innerHTML = state.chat.map(m =>
+          `<div class="chat-msg"><span class="ts">${escapeHtml(m.ts)}</span><strong>${escapeHtml(m.author)}</strong>${escapeHtml(m.text)}</div>`
+        ).join('');
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, ch => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[ch]));
+      }
+
+      function copyText(text, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+        } else fallbackCopy(text, msg);
+      }
+      function fallbackCopy(text, msg) {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch {}
+        ta.remove(); showToast(msg);
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg; el.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      // ---- Wire Events ----
+      document.getElementById('playBtn').addEventListener('click', () => state.isPlaying ? stopPlay() : startPlay());
+      document.getElementById('stopBtn').addEventListener('click', stopPlay);
+
+      let transportTimer = null;
+      function emitTransport() {
+        if (transportTimer) clearTimeout(transportTimer);
+        transportTimer = setTimeout(() => {
+          emitLocal({ type: 'transport', bpm: state.bpm, swing: state.swing });
+          fbRequest('/transport', 'PUT', { bpm: state.bpm, swing: state.swing, sender: CLIENT_ID });
+        }, 80);
+      }
+
+      document.getElementById('bpmSlider').addEventListener('input', e => {
+        state.bpm = Number(e.target.value);
+        document.getElementById('bpmVal').textContent = state.bpm;
+        saveLocal(); emitTransport();
+      });
+      document.getElementById('swingSlider').addEventListener('input', e => {
+        state.swing = Number(e.target.value);
+        document.getElementById('swingVal').textContent = state.swing + '%';
+        saveLocal(); emitTransport();
+      });
+      document.getElementById('volSlider').addEventListener('input', e => {
+        const v = Number(e.target.value);
+        state.volume = v / 100;
+        document.getElementById('volVal').textContent = v;
+        if (masterGain) masterGain.gain.value = state.volume;
+      });
+
+      document.getElementById('presetSelect').addEventListener('change', e => loadPreset(e.target.value, false, true));
+      document.getElementById('wavExportBtn').addEventListener('click', exportWav);
+
+      document.getElementById('copyRoomBtn').addEventListener('click', () => {
+        const base = (location.protocol === 'http:' || location.protocol === 'https:')
+          ? `${location.origin}${location.pathname}`
+          : location.href.split('?')[0];
+        const q = new URLSearchParams({ room: roomCode });
+        if (fbDbUrl) q.set('db', fbDbUrl);
+        copyText(`${base}?${q.toString()}`, fbDbUrl ? 'クラウド同期URLをコピーしました' : 'ルームURLをコピーしました');
+      });
+
+      // Cloud Settings Modal
+      const cloudModal = document.getElementById('cloudModal');
+      document.getElementById('cloudBtn').addEventListener('click', () => {
+        document.getElementById('fbUrlInput').value = fbDbUrl;
+        document.getElementById('roomInput').value = roomCode;
+        document.getElementById('userNameInput').value = userName;
+        cloudModal.classList.add('open');
+      });
+      document.getElementById('cloudCloseBtn').addEventListener('click', () => cloudModal.classList.remove('open'));
+      document.getElementById('cloudClearBtn').addEventListener('click', () => {
+        fbDbUrl = '';
+        safeDel('mmt_fb_url');
+        disconnectFirebase();
+        setConnStatus('', '同一ブラウザ同期');
+        cloudModal.classList.remove('open');
+        showToast('クラウド同期を切断し、同一ブラウザ同期に切り替えました');
+      });
+      document.getElementById('cloudSaveBtn').addEventListener('click', () => {
+        const newUrl = normalizeDbUrl(document.getElementById('fbUrlInput').value);
+        const newRoom = document.getElementById('roomInput').value.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'MMT-2026';
+        const newName = document.getElementById('userNameInput').value.trim().slice(0, 24) || userName;
+        if (document.getElementById('fbUrlInput').value.trim() && !newUrl) {
+          showToast('https:// から始まる Firebase Realtime DB URL を入力してください');
+          return;
+        }
+        fbDbUrl = newUrl; roomCode = newRoom; userName = newName;
+        safeSet('mmt_fb_url', fbDbUrl);
+        safeSet('mmt_user_name', userName);
+        document.getElementById('roomCode').textContent = roomCode;
+        initBroadcastChannel();
+        connectFirebase();
+        cloudModal.classList.remove('open');
+        showToast(fbDbUrl ? 'クラウド同期に接続しています…' : '設定を保存しました');
+      });
+
+      document.getElementById('patABtn').addEventListener('click', () => {
+        state.activePattern = 'A';
+        document.getElementById('patABtn').classList.add('btn-active');
+        document.getElementById('patBBtn').classList.remove('btn-active');
+        renderGrid();
+      });
+      document.getElementById('patBBtn').addEventListener('click', () => {
+        state.activePattern = 'B';
+        document.getElementById('patBBtn').classList.add('btn-active');
+        document.getElementById('patABtn').classList.remove('btn-active');
+        renderGrid();
+      });
+
+      document.getElementById('clearBtn').addEventListener('click', () => {
+        state.patterns[state.activePattern] = makeEmptyPattern();
+        renderGrid(); saveLocal();
+        emitLocal({ type: 'pattern_replace', patterns: state.patterns, bpm: state.bpm, swing: state.swing, author: userName });
+        fbRequest('/patterns', 'PUT', state.patterns);
+        showToast(`パターン ${state.activePattern} をクリアしました`);
+      });
+
+      document.getElementById('randomBtn').addEventListener('click', () => {
+        const p = makeEmptyPattern();
+        for (let i = 0; i < STEPS; i++) {
+          if (i % 4 === 0 || (Math.random() < 0.16 && i % 2 === 0)) p.kick[i] = true;
+          if (i === 4 || i === 12) p.snare[i] = true;
+          if (i % 2 === 0 || Math.random() < 0.25) p.hihat[i] = true;
+          if (i === 4 || i === 12) p.clap[i] = true;
+        }
+        const mIds = TRACKS.filter(t => t.group === 'melody').map(t => t.id);
+        for (let i = 0; i < STEPS; i += 2) {
+          if (Math.random() < 0.58) p[mIds[Math.floor(Math.random() * mIds.length)]][i] = true;
+        }
+        const bIds = TRACKS.filter(t => t.group === 'bass').map(t => t.id);
+        [0, 4, 8, 12].forEach(i => { p[bIds[Math.floor(Math.random() * bIds.length)]][i] = true; });
+        state.patterns[state.activePattern] = p;
+        renderGrid(); saveLocal();
+        emitLocal({ type: 'pattern_replace', patterns: state.patterns, bpm: state.bpm, swing: state.swing, author: userName });
+        fbRequest('/patterns', 'PUT', state.patterns);
+        showToast('ランダムなグルーヴを生成しました');
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      document.getElementById('bounceStemBtn').addEventListener('click', () => {
+        const note = document.getElementById('stemCommentInput').value.trim();
+        const stem = {
+          id: 'stem-' + Date.now(),
+          name: `パターン ${state.activePattern} スナップショット`,
+          author: userName,
+          version: `v${state.stems.length + 1}`,
+          note: note || `BPM ${state.bpm} / ${state.swing}% swing`,
+          type: 'pattern',
+          bpm: state.bpm,
+          pattern: JSON.parse(JSON.stringify(state.patterns[state.activePattern])),
+          createdAt: nowTime(),
+          createdMs: Date.now(),
+          sender: CLIENT_ID
+        };
+        state.stems.unshift(stem);
+        document.getElementById('stemCommentInput').value = '';
+        renderStems();
+        emitLocal({ type: 'stem_add', stem });
+        fbRequest(`/stems/${stem.id}`, 'PUT', stem);
+        showToast('現在のシーケンサーをトラック履歴に保存しました');
+      });
+      document.getElementById('recordMicBtn').addEventListener('click', toggleRecordMic);
+
+      document.getElementById('chatForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('chatInput');
+        const text = input.value.trim();
+        if (!text) return;
+        const entry = { author: userName, text, ts: nowTime(), sender: CLIENT_ID };
+        state.chat.push(entry);
+        input.value = '';
+        renderChat();
+        emitLocal({ type: 'chat', entry });
+        fbRequest('/chat', 'POST', entry);
+      });
+
+      const jsonModal = document.getElementById('jsonModal');
+      const jsonTextarea = document.getElementById('jsonTextarea');
+      document.getElementById('jsonModalBtn').addEventListener('click', () => {
+        jsonTextarea.value = JSON.stringify({ room: roomCode, bpm: state.bpm, swing: state.swing, patterns: state.patterns }, null, 2);
+        jsonModal.classList.add('open');
+      });
+      document.getElementById('jsonCloseBtn').addEventListener('click', () => jsonModal.classList.remove('open'));
+      document.getElementById('jsonCopyBtn').addEventListener('click', () => copyText(jsonTextarea.value, 'JSONをコピーしました'));
+      document.getElementById('jsonImportBtn').addEventListener('click', () => {
+        try {
+          const data = JSON.parse(jsonTextarea.value);
+          if (!data.patterns || !data.patterns.A) throw new Error('invalid');
+          state.bpm = Number(data.bpm) || 110;
+          state.swing = Number(data.swing) || 0;
+          state.patterns.A = data.patterns.A;
+          state.patterns.B = data.patterns.B || clonePresetPattern(data.patterns.A);
+          applyTransportUI(); renderGrid(); saveLocal();
+          emitLocal({ type: 'pattern_replace', patterns: state.patterns, bpm: state.bpm, swing: state.swing, author: userName });
+          fbRequest('', 'PATCH', { patterns: state.patterns, transport: { bpm: state.bpm, swing: state.swing, sender: CLIENT_ID } });
+          jsonModal.classList.remove('open');
+          showToast('JSONパターンを読み込みました');
+        } catch {
+          showToast('JSONの形式が正しくありません');
+        }
+      });
+
+      document.addEventListener('keydown', e => {
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+        if (e.code === 'Space') { e.preventDefault(); state.isPlaying ? stopPlay() : startPlay(); return; }
+        const k = e.key.toLowerCase();
+        const pad = [...DRUM_PADS, ...SYNTH_PADS].find(p => p.key === k);
+        if (pad) {
+          const el = document.querySelector(`.jam-pad[data-key="${k}"]`);
+          hitPad(pad, el);
+        }
+      });
+
+      // Init
+      const restored = restoreLocal();
+      if (!restored) loadPreset('pop', true, false);
+      else renderGrid();
+      renderStems();
+      renderPads();
+      renderChat();
+      initBroadcastChannel();
+      connectFirebase();
+    })();
+  </script>
+</body>
+</html>
