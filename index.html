@@ -3034,18 +3034,26 @@
             [slots[i], slots[j]] = [slots[j], slots[i]];
           }
 
+          const EPS = 1e-6;
+          const overlaps = (start, len) => notes.some(n => start < n.step + n.len - EPS && start + len > n.step + EPS);
           const notes = [];
-          for (let i = 0; i < targetCount; i++) {
-            const step = slots[i % slots.length];
-            const validLens = lenPool.filter(l => step + l <= STEPS);
-            const len = validLens.length ? validLens[Math.floor(Math.random() * validLens.length)] : Math.max(0.25, STEPS - step);
+          for (let i = 0; i < slots.length && notes.length < targetCount; i++) {
+            const step = slots[i];
+            if (notes.some(n => step >= n.step - EPS && step < n.step + n.len - EPS)) continue;
+            const validLens = lenPool.filter(l => step + l <= STEPS + EPS && !overlaps(step, l));
+            if (!validLens.length) continue;
+            const len = validLens[Math.floor(Math.random() * validLens.length)];
             const pitch = pool[Math.floor(Math.random() * pool.length)];
             notes.push({ pitch, step, len, vel: Number((0.65 + Math.random() * 0.35).toFixed(2)) });
           }
           notes.sort((a, b) => a.step - b.step || a.pitch - b.pitch);
           tr.clips[ui.selectedBar] = { notes };
           const modeLabel = randMode === 'penta' ? 'ペンタ' : 'キー';
-          showToast(`${keyRoot} ${keyScale} (${modeLabel}) で ${notes.length} 音配置しました`);
+          if (notes.length < targetCount) {
+            showToast(`${keyRoot} ${keyScale} (${modeLabel}) で ${notes.length} 音配置（重なり回避のため停止）`);
+          } else {
+            showToast(`${keyRoot} ${keyScale} (${modeLabel}) で ${notes.length} 音配置しました`);
+          }
         }
         renderTimeline(); renderEditor(); pushRoomToCloud();
       });
