@@ -2042,6 +2042,11 @@
             wrap.parentNode.insertBefore(s1Host, wrap.nextSibling);
           }
           s1Host.style.display = 'flex';
+          const prevMain = s1Host.querySelector('.s1-pr-main');
+          const dockBody = document.querySelector('.dock-body');
+          const savedMainTop = prevMain ? prevMain.scrollTop : null;
+          const savedMainLeft = prevMain ? prevMain.scrollLeft : null;
+          const savedDockTop = dockBody ? dockBody.scrollTop : null;
           s1Host.innerHTML = '';
 
           const prMain = document.createElement('div');
@@ -2306,6 +2311,9 @@
           });
           velWrap.appendChild(velLane);
           s1Host.appendChild(velWrap);
+          if (savedMainTop !== null) prMain.scrollTop = savedMainTop;
+          if (savedMainLeft !== null) prMain.scrollLeft = savedMainLeft;
+          if (savedDockTop !== null && dockBody) dockBody.scrollTop = savedDockTop;
         }
       }
 
