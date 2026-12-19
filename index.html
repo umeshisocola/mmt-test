@@ -112,6 +112,60 @@
       overflow: hidden;
     }
 
+    /* ---- Inspector + Arrangement Split ---- */
+    .upper-split {
+      flex: 1;
+      display: flex;
+      min-height: 185px;
+      overflow: hidden;
+      position: relative;
+    }
+    .inspector {
+      width: 214px;
+      flex-shrink: 0;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 10px;
+      gap: 9px;
+    }
+    .inspector.collapsed { display: none; }
+    .insp-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 800; color: var(--cyan);
+      letter-spacing: 0.04em; border-bottom: 1px solid var(--border); padding-bottom: 5px;
+    }
+    .insp-sec {
+      display: flex; flex-direction: column; gap: 5px;
+      padding-bottom: 8px; border-bottom: 1px solid var(--border-soft);
+    }
+    .insp-sec label {
+      display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted);
+    }
+    .insp-sec label strong { color: var(--text); }
+    .insp-row { display: flex; gap: 4px; align-items: center; }
+    .insp-row > * { flex: 1; }
+
+    /* ---- Arranger Track ---- */
+    .tl-arranger { height: 24px; background: #141822; border-bottom: 1px solid var(--border); }
+    .tl-arranger .track-head {
+      padding: 0 8px; font-size: 10px; color: var(--amber); font-weight: 700;
+      flex-direction: row; align-items: center; justify-content: space-between;
+    }
+    .tl-arranger .tl-cells { height: 24px; position: relative; }
+    .arr-block {
+      position: absolute; top: 2px; bottom: 2px;
+      border-radius: 4px; padding: 0 6px;
+      font-size: 10px; font-weight: 700; color: #fff;
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      cursor: pointer; user-select: none; overflow: hidden; white-space: nowrap;
+      border: 1px solid rgba(255,255,255,0.28);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+    }
+    .arr-block:hover { filter: brightness(1.12); }
+
     /* ---- Arrangement Area ---- */
     .arrange-toolbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
@@ -190,7 +244,7 @@
     .tl-header .tl-cells { height: 28px; }
 
     .ruler-bar {
-      width: 84px; flex-shrink: 0;
+      width: var(--bar-w, 84px); flex-shrink: 0;
       border-right: 1px solid var(--border);
       padding: 4px 6px;
       font-size: 10.5px; color: var(--muted); font-weight: 700;
@@ -201,7 +255,7 @@
     .ruler-bar:hover { background: rgba(255,255,255,0.06); }
 
     .bar-cell {
-      width: 84px; flex-shrink: 0;
+      width: var(--bar-w, 84px); flex-shrink: 0;
       border-right: 1px solid var(--border-soft);
       position: relative;
       cursor: pointer;
@@ -693,6 +747,7 @@
       <div class="sync-pill"><span class="dot" id="syncDot"></span><span id="syncText">接続中…</span></div>
     </div>
     <div class="topbar-group">
+      <button class="btn btn-sm btn-active" id="inspToggleBtn" title="インスペクター表示切替 (I)">インスペクター</button>
       <button class="btn btn-sm" id="undoBtn" disabled>↩</button>
       <button class="btn btn-sm" id="redoBtn" disabled>↪</button>
       <button class="btn btn-sm" id="nameBtn">表示名</button>
@@ -716,8 +771,14 @@
         <button class="btn btn-sm" id="addClipBtn">＋ 選択小節にクリップ作成</button>
         <button class="btn btn-sm" id="dupClipBtn">クリップ複製 → 次小節</button>
         <button class="btn btn-sm btn-danger" id="delClipBtn">クリップ削除</button>
+        <button class="btn btn-sm" id="addSectionBtn" title="選択小節にアレンジャーセクションを追加">＋ セクション</button>
+        <button class="btn btn-sm" id="clearMsBtn" title="全トラックのMute/Solo解除">M/S解除</button>
       </div>
       <div class="topbar-group">
+        <div class="tr-field">
+          <span>ズーム</span>
+          <input type="range" id="zoomSlider" min="48" max="160" value="84" style="width:68px;" />
+        </div>
         <div class="tr-field">
           <span>小節数</span>
           <input type="number" id="barsInput" min="1" max="64" value="8" style="width:52px;" />
@@ -735,10 +796,61 @@
       </div>
     </div>
 
-    <!-- Main Timeline -->
-    <div class="arrange-wrap" id="arrangeWrap">
-      <div class="timeline-table" id="timelineTable"></div>
-      <div class="playhead-line" id="playheadLine"></div>
+    <!-- Inspector + Main Timeline -->
+    <div class="upper-split">
+      <aside class="inspector" id="inspectorPanel">
+        <div class="insp-head">
+          <span>INSPECTOR</span>
+          <span id="inspType" style="color:var(--muted); font-size:9.5px; text-transform:uppercase;">—</span>
+        </div>
+        <div class="insp-sec">
+          <label>トラック名</label>
+          <div class="insp-row">
+            <input type="text" id="inspName" placeholder="Track Name" style="min-width:0;" />
+            <input type="color" id="inspColor" style="width:28px; flex:0 0 28px; height:24px; padding:1px; background:var(--bg); border:1px solid var(--border); border-radius:4px; cursor:pointer;" />
+          </div>
+          <div class="insp-row">
+            <button class="btn btn-sm" id="inspMuteBtn">M</button>
+            <button class="btn btn-sm" id="inspSoloBtn">S</button>
+            <button class="btn btn-sm" id="inspDupBtn" title="トラックを複製">複製</button>
+          </div>
+        </div>
+        <div class="insp-sec">
+          <label>Vol <strong id="inspVolVal">85%</strong></label>
+          <input type="range" id="inspVol" min="0" max="150" value="85" />
+          <label>Pan <strong id="inspPanVal">C</strong></label>
+          <input type="range" id="inspPan" min="-100" max="100" value="0" />
+          <label>EQ Low <strong id="inspEqLowVal">0dB</strong></label>
+          <input type="range" id="inspEqLow" min="-12" max="12" value="0" />
+          <label>EQ High <strong id="inspEqHighVal">0dB</strong></label>
+          <input type="range" id="inspEqHigh" min="-12" max="12" value="0" />
+        </div>
+        <div class="insp-sec" id="inspSynthSec">
+          <label>音源波形</label>
+          <select id="inspWave">
+            <option value="pulse25">Pulse 25% (FC)</option>
+            <option value="pulse12">Pulse 12.5%</option>
+            <option value="square">Square 50%</option>
+            <option value="nes_tri">NES Triangle</option>
+            <option value="sawtooth">Saw</option>
+          </select>
+          <label>Vibrato <strong id="inspVibVal">0</strong></label>
+          <input type="range" id="inspVib" min="0" max="10" value="0" />
+          <label>Release <strong id="inspRelVal">0.20</strong></label>
+          <input type="range" id="inspRel" min="5" max="100" value="20" />
+          <label>トランスポーズ (選択小節)</label>
+          <div class="insp-row">
+            <button class="btn btn-sm" data-tp="-12">-12</button>
+            <button class="btn btn-sm" data-tp="-1">-1</button>
+            <button class="btn btn-sm" data-tp="1">+1</button>
+            <button class="btn btn-sm" data-tp="12">+12</button>
+          </div>
+        </div>
+      </aside>
+      <div class="arrange-wrap" id="arrangeWrap">
+        <div class="timeline-table" id="timelineTable"></div>
+        <div class="playhead-line" id="playheadLine"></div>
+      </div>
     </div>
 
     <div class="dock-splitter" id="dockSplitter" title="ドラッグしてエディタの高さを調整"></div>
@@ -775,6 +887,9 @@
               </select>
               <button class="btn btn-sm" id="edOctDownBtn">オクターブ -</button>
               <button class="btn btn-sm" id="edOctUpBtn">オクターブ +</button>
+              <button class="btn btn-sm" id="edQuantizeBtn" title="選択グリッドへクオンタイズ (Q)">Q</button>
+              <button class="btn btn-sm" id="edLegatoBtn" title="次のノートまで長さを伸ばす">レガート</button>
+              <button class="btn btn-sm" id="edHumanizeBtn" title="ベロシティに自然な揺らぎを付与">ヒューマン</button>
               <div class="rand-bar" id="edRandBar">
                 <select id="edKeyRoot" title="キー">
                   <option value="C">C</option><option value="C#">C#</option><option value="D">D</option>
@@ -911,7 +1026,7 @@
 
     <div class="tr-group">
       <div class="tr-pos" id="trPos">1.1.00</div>
-      <div class="tr-field"><span>BPM</span><input type="number" id="bpmInput" min="40" max="240" value="110" style="width:54px;" /></div>
+      <div class="tr-field"><span>BPM</span><input type="number" id="bpmInput" min="40" max="240" value="110" style="width:54px;" /><button class="btn btn-sm" id="tapTempoBtn" title="タップしてBPM計測">Tap</button></div>
       <div class="tr-field"><span>Swing</span><input type="range" id="swingSlider" min="0" max="45" value="8" style="width:62px;" /><strong id="swingVal">8%</strong></div>
       <canvas id="vizCanvas" width="120" height="28"></canvas>
     </div>
@@ -949,7 +1064,8 @@
       const FIREBASE_DB_URL = 'https://music-make-together-default-rtdb.asia-southeast1.firebasedatabase.app';
       const STORAGE_KEY = 'mmt_studio_v3';
       const STEPS = 16;
-      const BAR_PX = 84;
+      let BAR_PX = 84;
+      const SEC_COLORS = ['#3b82f6', '#a855f7', '#10b981', '#f59e0b', '#f43f5e', '#22d3ee'];
       const HEAD_PX = 228;
       const CLIENT_ID = 'c-' + Math.random().toString(36).slice(2, 8);
 
@@ -1047,6 +1163,11 @@
           loopStart: 0,
           loopEnd: 4,
           master: { vol: 0.82, fltFreq: 16000, fltQ: 1.0, dlyMix: 0.14, dlyFb: 0.28, revMix: 0.08, compOn: true, crush: 0.0, chordMode: 'arp' },
+          arranger: isPop ? [
+            { id: 'sec-1', name: 'Intro', startBar: 0, len: 2, color: '#3b82f6' },
+            { id: 'sec-2', name: 'Main A', startBar: 2, len: 2, color: '#10b981' },
+            { id: 'sec-3', name: 'Chorus', startBar: 4, len: 4, color: '#f43f5e' }
+          ] : [],
           tracks: [
             {
               id: 'tr-drum-1', name: '8-bit Noise Drums', type: 'drum', color: TRACK_COLORS.drum,
@@ -1156,6 +1277,7 @@
           loopStart: Math.max(0, Number(data.loopStart) || 0),
           loopEnd: Math.max(1, Number(data.loopEnd) || 4),
           master: { ...def.master, ...(data.master || {}) },
+          arranger: Array.isArray(data.arranger) ? data.arranger : (def.arranger || []),
           tracks: (data.tracks || def.tracks).map(t => ({
             id: t.id || uid('tr'),
             name: t.name || 'Track',
@@ -1163,6 +1285,8 @@
             color: t.color || TRACK_COLORS[t.type] || '#22d3ee',
             vol: typeof t.vol === 'number' ? t.vol : 0.85,
             pan: typeof t.pan === 'number' ? t.pan : 0,
+            eqLow: typeof t.eqLow === 'number' ? t.eqLow : 0,
+            eqHigh: typeof t.eqHigh === 'number' ? t.eqHigh : 0,
             mute: !!t.mute,
             solo: !!t.solo,
             wave: t.wave || 'triangle',
@@ -1200,7 +1324,9 @@
         metronome: false,
         modalMode: 'backup',
         prTool: 'smart',
-        selectedNotes: new Set()
+        selectedNotes: new Set(),
+        noteClipboard: [],
+        inspectorOpen: true
       };
 
       // Local in-memory AudioBuffer storage (keyed by regionId)
@@ -1472,9 +1598,13 @@
         const g = ctx.createGain();
         const audible = anySolo ? track.solo : !track.mute;
         g.gain.value = audible ? track.vol : 0;
+        const lowEq = ctx.createBiquadFilter();
+        lowEq.type = 'lowshelf'; lowEq.frequency.value = 260; lowEq.gain.value = track.eqLow || 0;
+        const highEq = ctx.createBiquadFilter();
+        highEq.type = 'highshelf'; highEq.frequency.value = 3400; highEq.gain.value = track.eqHigh || 0;
         const pan = ctx.createStereoPanner();
         pan.pan.value = track.pan || 0;
-        g.connect(pan); pan.connect(dest);
+        g.connect(lowEq); lowEq.connect(highEq); highEq.connect(pan); pan.connect(dest);
         return g;
       }
 
@@ -1877,6 +2007,53 @@
         document.getElementById('swingVal').textContent = r.swing + '%';
         document.getElementById('loopBtn').classList.toggle('btn-active', r.loopEnabled);
 
+        // Arranger Track Row (Studio One Signature Feature)
+        const arrRow = document.createElement('div');
+        arrRow.className = 'tl-row tl-arranger';
+        arrRow.innerHTML = `<div class="track-head"><span>ARRANGER</span><span style="font-size:9px; color:var(--muted);">Wクリック: ループ設定</span></div>`;
+        const arrCells = document.createElement('div');
+        arrCells.className = 'tl-cells';
+        arrCells.style.width = `${r.bars * BAR_PX}px`;
+        (r.arranger || []).forEach((sec, idx) => {
+          const blk = document.createElement('div');
+          blk.className = 'arr-block';
+          blk.style.left = `${sec.startBar * BAR_PX}px`;
+          blk.style.width = `${Math.max(32, sec.len * BAR_PX - 2)}px`;
+          blk.style.background = sec.color || SEC_COLORS[idx % SEC_COLORS.length];
+          blk.title = `${sec.name} (${sec.startBar + 1}〜${sec.startBar + sec.len}小節) — クリック: 移動 / Wクリック: ループ / 右クリック: 編集`;
+          blk.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(sec.name)}</span>`;
+          blk.addEventListener('click', () => {
+            ui.playPosBar = sec.startBar; ui.playPosStep = 0; ui.selectedBar = sec.startBar;
+            if (ui.isPlaying) { sBar = sec.startBar; sStep = 0; stopAllAudioRegions(); }
+            updatePlayheadUI(); renderEditor(); renderTimeline();
+          });
+          blk.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            r.loopEnabled = true;
+            r.loopStart = sec.startBar;
+            r.loopEnd = Math.min(r.bars, sec.startBar + sec.len);
+            renderTimeline(); pushRoomToCloud();
+            showToast(`「${sec.name}」をループ範囲に設定しました`);
+          });
+          blk.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            const act = window.prompt(`セクション編集（空欄で削除 / 名前:小節数）`, `${sec.name}:${sec.len}`);
+            if (act === null) return;
+            pushUndo();
+            if (!act.trim()) {
+              r.arranger.splice(idx, 1);
+            } else {
+              const parts = act.split(':');
+              sec.name = (parts[0] || sec.name).trim().slice(0, 16);
+              if (parts[1]) sec.len = Math.max(1, Math.min(r.bars - sec.startBar, Number(parts[1]) || sec.len));
+            }
+            renderTimeline(); pushRoomToCloud();
+          });
+          arrCells.appendChild(blk);
+        });
+        arrRow.appendChild(arrCells);
+        tbl.appendChild(arrRow);
+
         // Ruler Row
         const hdr = document.createElement('div');
         hdr.className = 'tl-row tl-header';
@@ -1923,7 +2100,7 @@
           head.addEventListener('click', (e) => {
             if (e.target.closest('button') || e.target.closest('input')) return;
             ui.selectedTrackId = tr.id;
-            renderTimeline(); renderEditor();
+            renderTimeline(); renderInspector(); renderEditor();
           });
           head.querySelector('.track-title').addEventListener('dblclick', () => {
             const next = window.prompt('トラック名', tr.name);
@@ -2634,6 +2811,12 @@
             <div class="ch-name" title="${escapeHtml(tr.name)}">${escapeHtml(tr.name)}</div>
             <div class="ch-field"><label>Vol <strong data-v="vol">${Math.round(tr.vol * 100)}%</strong></label><input type="range" min="0" max="150" value="${Math.round(tr.vol * 100)}" data-k="vol" /></div>
             <div class="ch-field"><label>Pan <strong data-v="pan">${panStr(tr.pan)}</strong></label><input type="range" min="-100" max="100" value="${Math.round(tr.pan * 100)}" data-k="pan" /></div>
+            <div class="ch-field"><label>EQ L/H <strong data-v="eq">${tr.eqLow || 0}/${tr.eqHigh || 0}</strong></label>
+              <div style="display:flex;gap:3px;">
+                <input type="range" min="-12" max="12" value="${tr.eqLow || 0}" data-k="eqLow" style="width:50%;" title="Low EQ" />
+                <input type="range" min="-12" max="12" value="${tr.eqHigh || 0}" data-k="eqHigh" style="width:50%;" title="High EQ" />
+              </div>
+            </div>
             ${(tr.type === 'synth' || tr.type === 'chord' || tr.type === 'bass') ? `
               <div class="ch-field"><label>音源波形</label>
                 <select data-k="wave">
@@ -2660,6 +2843,16 @@
             tr.pan = Number(e.target.value) / 100;
             st.querySelector('[data-v="pan"]').textContent = panStr(tr.pan);
             pushRoomToCloud();
+          });
+          st.querySelector('[data-k="eqLow"]').addEventListener('input', (e) => {
+            tr.eqLow = Number(e.target.value);
+            st.querySelector('[data-v="eq"]').textContent = `${tr.eqLow}/${tr.eqHigh || 0}`;
+            renderInspector(); pushRoomToCloud();
+          });
+          st.querySelector('[data-k="eqHigh"]').addEventListener('input', (e) => {
+            tr.eqHigh = Number(e.target.value);
+            st.querySelector('[data-v="eq"]').textContent = `${tr.eqLow || 0}/${tr.eqHigh}`;
+            renderInspector(); pushRoomToCloud();
           });
           const ws = st.querySelector('[data-k="wave"]');
           if (ws) ws.addEventListener('change', (e) => { tr.wave = e.target.value; pushRoomToCloud(); });
@@ -2842,9 +3035,42 @@
         if (toastT) clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2400);
       }
 
+      function renderInspector() {
+        const panel = document.getElementById('inspectorPanel');
+        if (!panel) return;
+        panel.classList.toggle('collapsed', !ui.inspectorOpen);
+        const btn = document.getElementById('inspToggleBtn');
+        if (btn) btn.classList.toggle('btn-active', ui.inspectorOpen);
+        const tr = selTrack(); if (!tr) return;
+        const panStr = v => v === 0 ? 'C' : (v < 0 ? `L${Math.round(-v * 100)}` : `R${Math.round(v * 100)}`);
+        document.getElementById('inspType').textContent = tr.type;
+        document.getElementById('inspName').value = tr.name;
+        document.getElementById('inspColor').value = tr.color || '#22d3ee';
+        document.getElementById('inspMuteBtn').classList.toggle('btn-danger', !!tr.mute);
+        document.getElementById('inspSoloBtn').classList.toggle('btn-active', !!tr.solo);
+        document.getElementById('inspVol').value = Math.round(tr.vol * 100);
+        document.getElementById('inspVolVal').textContent = `${Math.round(tr.vol * 100)}%`;
+        document.getElementById('inspPan').value = Math.round((tr.pan || 0) * 100);
+        document.getElementById('inspPanVal').textContent = panStr(tr.pan || 0);
+        document.getElementById('inspEqLow').value = tr.eqLow || 0;
+        document.getElementById('inspEqLowVal').textContent = `${(tr.eqLow || 0) >= 0 ? '+' : ''}${tr.eqLow || 0}dB`;
+        document.getElementById('inspEqHigh').value = tr.eqHigh || 0;
+        document.getElementById('inspEqHighVal').textContent = `${(tr.eqHigh || 0) >= 0 ? '+' : ''}${tr.eqHigh || 0}dB`;
+        const isSynth = tr.type === 'synth' || tr.type === 'bass' || tr.type === 'chord';
+        document.getElementById('inspSynthSec').style.display = isSynth ? 'flex' : 'none';
+        if (isSynth) {
+          document.getElementById('inspWave').value = tr.wave || 'pulse25';
+          document.getElementById('inspVib').value = tr.vibrato || 0;
+          document.getElementById('inspVibVal').textContent = tr.vibrato || 0;
+          document.getElementById('inspRel').value = Math.round((tr.rel || 0.2) * 100);
+          document.getElementById('inspRelVal').textContent = (tr.rel || 0.2).toFixed(2);
+        }
+      }
+
       function syncAll() {
         renderRoomTabs();
         renderTimeline();
+        renderInspector();
         renderEditor();
         renderConsole();
         renderChat();
@@ -3199,6 +3425,210 @@
           const delta = (e.key === 'ArrowRight' ? 1 : -1) * gLen;
           ui.selectedNotes.forEach(n => { n.step = Math.max(0, Math.min(STEPS - n.len, Number((n.step + delta).toFixed(2)))); });
           renderEditor(); renderTimeline(); pushRoomToCloud();
+        }
+      });
+
+      // ---- Studio One Inspector Wiring ----
+      document.getElementById('inspToggleBtn').addEventListener('click', () => { ui.inspectorOpen = !ui.inspectorOpen; renderInspector(); });
+      document.getElementById('inspName').addEventListener('change', e => {
+        const tr = selTrack(); if (!tr || !e.target.value.trim()) return;
+        tr.name = e.target.value.trim().slice(0, 24);
+        renderTimeline(); renderConsole(); renderEditor(); pushRoomToCloud();
+      });
+      document.getElementById('inspColor').addEventListener('input', e => {
+        const tr = selTrack(); if (!tr) return;
+        tr.color = e.target.value;
+        renderTimeline(); renderConsole(); pushRoomToCloud();
+      });
+      document.getElementById('inspMuteBtn').addEventListener('click', () => {
+        const tr = selTrack(); if (!tr) return;
+        tr.mute = !tr.mute; renderInspector(); renderTimeline(); renderConsole(); pushRoomToCloud();
+      });
+      document.getElementById('inspSoloBtn').addEventListener('click', () => {
+        const tr = selTrack(); if (!tr) return;
+        tr.solo = !tr.solo; renderInspector(); renderTimeline(); renderConsole(); pushRoomToCloud();
+      });
+      document.getElementById('inspDupBtn').addEventListener('click', () => {
+        const tr = selTrack(); if (!tr) return;
+        pushUndo();
+        const copy = JSON.parse(JSON.stringify(tr));
+        copy.id = uid('tr'); copy.name = `${tr.name} Copy`;
+        R().tracks.push(copy); ui.selectedTrackId = copy.id;
+        syncAll(); pushRoomToCloud(); showToast(`${copy.name} を複製しました`);
+      });
+      document.getElementById('inspVol').addEventListener('input', e => {
+        const tr = selTrack(); if (!tr) return;
+        tr.vol = Number(e.target.value) / 100;
+        document.getElementById('inspVolVal').textContent = `${e.target.value}%`;
+        renderConsole(); pushRoomToCloud();
+      });
+      document.getElementById('inspPan').addEventListener('input', e => {
+        const tr = selTrack(); if (!tr) return;
+        tr.pan = Number(e.target.value) / 100;
+        document.getElementById('inspPanVal').textContent = tr.pan === 0 ? 'C' : (tr.pan < 0 ? `L${Math.round(-tr.pan * 100)}` : `R${Math.round(tr.pan * 100)}`);
+        renderConsole(); pushRoomToCloud();
+      });
+      document.getElementById('inspEqLow').addEventListener('input', e => {
+        const tr = selTrack(); if (!tr) return;
+        tr.eqLow = Number(e.target.value);
+        document.getElementById('inspEqLowVal').textContent = `${tr.eqLow >= 0 ? '+' : ''}${tr.eqLow}dB`;
+        renderConsole(); pushRoomToCloud();
+      });
+      document.getElementById('inspEqHigh').addEventListener('input', e => {
+        const tr = selTrack(); if (!tr) return;
+        tr.eqHigh = Number(e.target.value);
+        document.getElementById('inspEqHighVal').textContent = `${tr.eqHigh >= 0 ? '+' : ''}${tr.eqHigh}dB`;
+        renderConsole(); pushRoomToCloud();
+      });
+      document.getElementById('inspWave').addEventListener('change', e => {
+        const tr = selTrack(); if (!tr) return;
+        tr.wave = e.target.value; renderConsole(); pushRoomToCloud();
+      });
+      document.getElementById('inspVib').addEventListener('input', e => {
+        const tr = selTrack(); if (!tr) return;
+        tr.vibrato = Number(e.target.value);
+        document.getElementById('inspVibVal').textContent = e.target.value;
+        renderConsole(); pushRoomToCloud();
+      });
+      document.getElementById('inspRel').addEventListener('input', e => {
+        const tr = selTrack(); if (!tr) return;
+        tr.rel = Number(e.target.value) / 100;
+        document.getElementById('inspRelVal').textContent = tr.rel.toFixed(2);
+        pushRoomToCloud();
+      });
+      document.querySelectorAll('[data-tp]').forEach(b => {
+        b.addEventListener('click', () => {
+          const tr = selTrack(); if (!tr) return;
+          const clip = tr.clips && tr.clips[ui.selectedBar];
+          if (!clip || !Array.isArray(clip.notes) || !clip.notes.length) return;
+          pushUndo();
+          const d = Number(b.dataset.tp);
+          clip.notes.forEach(n => { n.pitch = Math.max(24, Math.min(96, n.pitch + d)); });
+          renderEditor(); renderTimeline(); pushRoomToCloud();
+        });
+      });
+
+      // ---- Arranger Add Section, Timeline Zoom, M/S Clear, Tap Tempo ----
+      document.getElementById('addSectionBtn').addEventListener('click', () => {
+        const name = window.prompt('セクション名（例: Intro / Aメロ / サビ）', `Section ${(R().arranger || []).length + 1}`);
+        if (!name || !name.trim()) return;
+        pushUndo();
+        if (!Array.isArray(R().arranger)) R().arranger = [];
+        const color = SEC_COLORS[R().arranger.length % SEC_COLORS.length];
+        R().arranger.push({ id: uid('sec'), name: name.trim().slice(0, 16), startBar: ui.selectedBar, len: Math.min(4, R().bars - ui.selectedBar), color });
+        renderTimeline(); pushRoomToCloud();
+      });
+
+      document.getElementById('clearMsBtn').addEventListener('click', () => {
+        pushUndo();
+        R().tracks.forEach(t => { t.mute = false; t.solo = false; });
+        syncAll(); pushRoomToCloud(); showToast('すべてのMute/Soloを解除しました');
+      });
+
+      document.getElementById('zoomSlider').addEventListener('input', e => {
+        BAR_PX = Number(e.target.value) || 84;
+        document.documentElement.style.setProperty('--bar-w', `${BAR_PX}px`);
+        renderTimeline();
+      });
+
+      let tapTimes = [];
+      document.getElementById('tapTempoBtn').addEventListener('click', () => {
+        const now = performance.now();
+        if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
+        tapTimes.push(now);
+        if (tapTimes.length > 6) tapTimes.shift();
+        if (tapTimes.length >= 2) {
+          let sum = 0;
+          for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
+          const bpm = Math.max(40, Math.min(240, Math.round(60000 / (sum / (tapTimes.length - 1)))));
+          R().bpm = bpm;
+          document.getElementById('bpmInput').value = bpm;
+          updateMasterGraph(); pushRoomToCloud();
+        }
+      });
+
+      // ---- Piano Roll Macros: Quantize / Legato / Humanize ----
+      function runQuantize() {
+        const tr = selTrack(); if (!tr || (tr.type !== 'synth' && tr.type !== 'bass')) return;
+        const clip = tr.clips && tr.clips[ui.selectedBar]; if (!clip || !Array.isArray(clip.notes)) return;
+        const snap = Math.min(1, Number(document.getElementById('edNoteLen').value) || 1);
+        const targets = ui.selectedNotes.size ? Array.from(ui.selectedNotes) : clip.notes;
+        if (!targets.length) return;
+        pushUndo();
+        targets.forEach(n => { n.step = Math.max(0, Math.min(STEPS - snap, Math.round(n.step / snap) * snap)); });
+        renderEditor(); renderTimeline(); pushRoomToCloud();
+        showToast(`クオンタイズ完了 (${snap}step)`);
+      }
+      document.getElementById('edQuantizeBtn').addEventListener('click', runQuantize);
+
+      document.getElementById('edLegatoBtn').addEventListener('click', () => {
+        const tr = selTrack(); if (!tr || (tr.type !== 'synth' && tr.type !== 'bass')) return;
+        const clip = tr.clips && tr.clips[ui.selectedBar]; if (!clip || !Array.isArray(clip.notes) || !clip.notes.length) return;
+        pushUndo();
+        const sorted = [...clip.notes].sort((a, b) => a.step - b.step);
+        sorted.forEach((n, i) => {
+          const next = sorted.find((m, j) => j > i && m.step > n.step + 1e-6);
+          n.len = Math.max(0.25, (next ? next.step : STEPS) - n.step);
+        });
+        renderEditor(); renderTimeline(); pushRoomToCloud();
+        showToast('レガートを適用しました');
+      });
+
+      document.getElementById('edHumanizeBtn').addEventListener('click', () => {
+        const tr = selTrack(); if (!tr || (tr.type !== 'synth' && tr.type !== 'bass')) return;
+        const clip = tr.clips && tr.clips[ui.selectedBar]; if (!clip || !Array.isArray(clip.notes) || !clip.notes.length) return;
+        const targets = ui.selectedNotes.size ? Array.from(ui.selectedNotes) : clip.notes;
+        pushUndo();
+        targets.forEach(n => { n.vel = Math.max(0.15, Math.min(1.0, (n.vel ?? 0.85) + (Math.random() * 0.24 - 0.12))); });
+        renderEditor(); pushRoomToCloud();
+        showToast('ベロシティをヒューマナイズしました');
+      });
+
+      // ---- Studio One Global Shortcuts: I (Inspector), P (Loop bar), Q (Quantize), D (Duplicate), Cmd+A/C/V ----
+      document.addEventListener('keydown', (e) => {
+        if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+        const k = e.key.toLowerCase();
+        if (k === 'i' && !e.metaKey && !e.ctrlKey) { ui.inspectorOpen = !ui.inspectorOpen; renderInspector(); return; }
+        if (k === 'p' && !e.metaKey && !e.ctrlKey) {
+          R().loopEnabled = true; R().loopStart = ui.selectedBar; R().loopEnd = Math.min(R().bars, ui.selectedBar + 1);
+          renderTimeline(); pushRoomToCloud(); showToast(`${ui.selectedBar + 1}小節目をループ範囲に設定`); return;
+        }
+        if (k === 'q' && !e.metaKey && !e.ctrlKey) { runQuantize(); return; }
+        const tr = selTrack();
+        const clip = tr && tr.clips && tr.clips[ui.selectedBar];
+        if ((e.metaKey || e.ctrlKey) && k === 'a' && clip && Array.isArray(clip.notes)) {
+          e.preventDefault();
+          ui.selectedNotes = new Set(clip.notes);
+          renderEditor(); showToast(`${clip.notes.length} 音を全選択`); return;
+        }
+        if ((e.metaKey || e.ctrlKey) && k === 'c' && ui.selectedNotes.size) {
+          e.preventDefault();
+          const minStep = Math.min(...Array.from(ui.selectedNotes).map(n => n.step));
+          ui.noteClipboard = Array.from(ui.selectedNotes).map(n => ({ ...n, step: n.step - minStep }));
+          showToast(`${ui.noteClipboard.length} 音をコピー`); return;
+        }
+        if ((e.metaKey || e.ctrlKey) && k === 'v' && ui.noteClipboard.length && clip && Array.isArray(clip.notes)) {
+          e.preventDefault(); pushUndo();
+          const baseStep = ui.playPosBar === ui.selectedBar ? ui.playPosStep : 0;
+          const pasted = ui.noteClipboard.map(n => ({ ...n, step: Math.max(0, Math.min(STEPS - n.len, baseStep + n.step)) }));
+          pasted.forEach(n => clip.notes.push(n));
+          ui.selectedNotes = new Set(pasted);
+          renderEditor(); renderTimeline(); pushRoomToCloud();
+          showToast(`${pasted.length} 音を貼り付け`); return;
+        }
+        if (k === 'd' && !e.metaKey && !e.ctrlKey) {
+          if (clip && Array.isArray(clip.notes) && ui.selectedNotes.size) {
+            e.preventDefault(); pushUndo();
+            const arr = Array.from(ui.selectedNotes);
+            const span = Math.max(...arr.map(n => n.step + n.len)) - Math.min(...arr.map(n => n.step));
+            const copies = arr.map(n => ({ ...n, step: Math.min(STEPS - n.len, Number((n.step + span).toFixed(2))) }));
+            copies.forEach(c => clip.notes.push(c));
+            ui.selectedNotes = new Set(copies);
+            renderEditor(); renderTimeline(); pushRoomToCloud();
+            showToast('選択ノートを複製しました');
+          } else {
+            document.getElementById('dupClipBtn').click();
+          }
         }
       });
 
