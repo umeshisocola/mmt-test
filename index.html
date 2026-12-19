@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Music Make Together — Studio Edition</title>
+  <title>Music Make Together — 8-BIT Chiptune Studio</title>
   <style>
     :root {
       --bg: #111318;
@@ -408,7 +408,7 @@
     <div class="topbar-group">
       <div class="logo">S1</div>
       <div>
-        <div class="brand-title">Music Make Together <span class="brand-tag">STUDIO</span></div>
+        <div class="brand-title">Music Make Together <span class="brand-tag" style="color:#34d399;border-color:rgba(52,211,153,0.45);">8-BIT CHIP</span></div>
       </div>
       <div class="room-tabs" id="roomTabs"></div>
       <div class="sync-pill"><span class="dot" id="syncDot"></span><span id="syncText">接続中…</span></div>
@@ -427,10 +427,10 @@
     <div class="arrange-toolbar">
       <div class="topbar-group">
         <select id="addTrackType">
-          <option value="synth">シンセ (打ち込み)</option>
-          <option value="drum">ドラム (ビート)</option>
-          <option value="bass">ベース (打ち込み)</option>
-          <option value="chord">コード (和音)</option>
+          <option value="synth">矩形波リード (Pulse 25%)</option>
+          <option value="drum">8-bit ノイズドラム</option>
+          <option value="bass">ファミコン三角波ベース</option>
+          <option value="chord">アルペジオコード (和音)</option>
           <option value="audio">オーディオ (音声)</option>
         </select>
         <button class="btn btn-sm btn-primary" id="addTrackBtn">＋ トラック追加</button>
@@ -500,6 +500,10 @@
             <div class="chord-row">
               <select id="chRoot"><option>C</option><option>C#</option><option>D</option><option>Eb</option><option>E</option><option>F</option><option>F#</option><option>G</option><option>Ab</option><option>A</option><option>Bb</option><option>B</option></select>
               <select id="chType"><option value="">Major</option><option value="m">m</option><option value="7">7</option><option value="M7">M7</option><option value="m7">m7</option><option value="sus4">sus4</option><option value="dim">dim</option><option value="add9">add9</option></select>
+              <select id="chMode" title="コードの鳴らし方">
+                <option value="arp">高速アルペジオ (8-bit)</option>
+                <option value="block">同時和音 (Block)</option>
+              </select>
               <button class="btn btn-sm btn-primary" id="chPreviewBtn">♪ 試聴</button>
               <div class="chord-slots" id="chordSlots"></div>
             </div>
@@ -553,6 +557,8 @@
             <div style="display:flex; flex-direction:column; gap:8px;">
               <div class="pad-grid" id="drumPadGrid"></div>
               <div class="pad-grid" id="synthPadGrid"></div>
+              <div style="font-size:10.5px; color:var(--muted); margin-top:2px;">8-bit 効果音 (SFX)</div>
+              <div class="pad-grid" id="sfxPadGrid"></div>
             </div>
             <div class="chat-box">
               <div class="chat-log" id="chatLog"></div>
@@ -701,23 +707,23 @@
         const isPop = roomId === 'room1';
         const isLofi = roomId === 'room2';
         return {
-          bpm: isLofi ? 82 : 112,
-          swing: isLofi ? 22 : 6,
+          bpm: isLofi ? 98 : 144,
+          swing: isLofi ? 16 : 0,
           bars: 8,
           loopEnabled: true,
           loopStart: 0,
           loopEnd: 4,
-          master: { vol: 0.8, fltFreq: 16000, fltQ: 1.0, dlyMix: 0.12, dlyFb: 0.30, revMix: 0.18, compOn: true },
+          master: { vol: 0.82, fltFreq: 16000, fltQ: 1.0, dlyMix: 0.14, dlyFb: 0.28, revMix: 0.08, compOn: true, crush: 0.0, chordMode: 'arp' },
           tracks: [
             {
-              id: 'tr-drum-1', name: 'Drums', type: 'drum', color: TRACK_COLORS.drum,
-              vol: 0.95, pan: 0, mute: false, solo: false, wave: 'triangle', rel: 0.25, octave: 4,
+              id: 'tr-drum-1', name: '8-bit Noise Drums', type: 'drum', color: TRACK_COLORS.drum,
+              vol: 0.92, pan: 0, mute: false, solo: false, wave: 'pulse25', rel: 0.2, octave: 4, vibrato: 0,
               clips: isPop ? { 0: makeDrumClip('pop'), 1: makeDrumClip('pop'), 2: makeDrumClip('pop'), 3: makeDrumClip('pop') }
                    : (isLofi ? { 0: makeDrumClip('lofi'), 1: makeDrumClip('lofi') } : {})
             },
             {
-              id: 'tr-chord-1', name: 'Chords', type: 'chord', color: TRACK_COLORS.chord,
-              vol: 0.72, pan: -0.1, mute: false, solo: false, wave: 'triangle', rel: 0.9, octave: 3,
+              id: 'tr-chord-1', name: 'Chip Arp Chords', type: 'chord', color: TRACK_COLORS.chord,
+              vol: 0.72, pan: -0.18, mute: false, solo: false, wave: 'pulse12', rel: 0.85, octave: 3, vibrato: 0,
               clips: isPop ? {
                 0: { slots: ['C', 'C', 'G', 'G'] },
                 1: { slots: ['Am', 'Am', 'F', 'F'] },
@@ -726,28 +732,47 @@
               } : {}
             },
             {
-              id: 'tr-synth-1', name: 'Lead Synth', type: 'synth', color: TRACK_COLORS.synth,
-              vol: 0.82, pan: 0.12, mute: false, solo: false, wave: 'triangle', rel: 0.32, octave: 4,
+              id: 'tr-synth-1', name: 'Pulse 25% Lead', type: 'synth', color: TRACK_COLORS.synth,
+              vol: 0.84, pan: 0.12, mute: false, solo: false, wave: 'pulse25', rel: 0.18, octave: 4, vibrato: 4,
               clips: isPop ? {
-                0: { notes: [{ pitch: 60, step: 0, len: 2 }, { pitch: 64, step: 4, len: 2 }, { pitch: 67, step: 8, len: 4 }, { pitch: 72, step: 12, len: 2 }] },
-                1: { notes: [{ pitch: 69, step: 0, len: 4 }, { pitch: 65, step: 8, len: 4 }, { pitch: 64, step: 12, len: 2 }] }
+                0: { notes: [
+                  { pitch: 67, step: 0, len: 2 }, { pitch: 72, step: 2, len: 2 },
+                  { pitch: 74, step: 4, len: 2 }, { pitch: 76, step: 6, len: 2 },
+                  { pitch: 79, step: 8, len: 4 }, { pitch: 76, step: 12, len: 2 }, { pitch: 74, step: 14, len: 2 }
+                ]},
+                1: { notes: [
+                  { pitch: 72, step: 0, len: 2 }, { pitch: 69, step: 2, len: 2 },
+                  { pitch: 72, step: 4, len: 4 }, { pitch: 65, step: 8, len: 4 },
+                  { pitch: 67, step: 12, len: 4 }
+                ]},
+                2: { notes: [
+                  { pitch: 64, step: 0, len: 2 }, { pitch: 67, step: 2, len: 2 },
+                  { pitch: 72, step: 4, len: 2 }, { pitch: 71, step: 6, len: 2 },
+                  { pitch: 69, step: 8, len: 2 }, { pitch: 67, step: 10, len: 2 },
+                  { pitch: 65, step: 12, len: 4 }
+                ]},
+                3: { notes: [
+                  { pitch: 65, step: 0, len: 2 }, { pitch: 69, step: 2, len: 2 },
+                  { pitch: 67, step: 4, len: 2 }, { pitch: 71, step: 6, len: 2 },
+                  { pitch: 72, step: 8, len: 8 }
+                ]}
               } : {}
             },
             {
-              id: 'tr-bass-1', name: 'Bass', type: 'bass', color: TRACK_COLORS.bass,
-              vol: 0.88, pan: 0, mute: false, solo: false, wave: 'sawtooth', rel: 0.28, octave: 2,
+              id: 'tr-bass-1', name: 'NES Triangle Bass', type: 'bass', color: TRACK_COLORS.bass,
+              vol: 0.96, pan: 0, mute: false, solo: false, wave: 'nes_tri', rel: 0.14, octave: 2, vibrato: 0,
               clips: isPop ? {
-                0: { notes: [{ pitch: 36, step: 0, len: 4 }, { pitch: 43, step: 8, len: 4 }] },
-                1: { notes: [{ pitch: 45, step: 0, len: 4 }, { pitch: 41, step: 8, len: 4 }] }
+                0: { notes: [{ pitch: 36, step: 0, len: 2 }, { pitch: 48, step: 2, len: 2 }, { pitch: 36, step: 4, len: 2 }, { pitch: 48, step: 6, len: 2 }, { pitch: 43, step: 8, len: 2 }, { pitch: 55, step: 10, len: 2 }, { pitch: 43, step: 12, len: 2 }, { pitch: 55, step: 14, len: 2 }] },
+                1: { notes: [{ pitch: 45, step: 0, len: 2 }, { pitch: 57, step: 2, len: 2 }, { pitch: 45, step: 4, len: 2 }, { pitch: 57, step: 6, len: 2 }, { pitch: 41, step: 8, len: 2 }, { pitch: 53, step: 10, len: 2 }, { pitch: 41, step: 12, len: 2 }, { pitch: 53, step: 14, len: 2 }] }
               } : {}
             },
             {
               id: 'tr-audio-1', name: 'Audio / Vocal', type: 'audio', color: TRACK_COLORS.audio,
-              vol: 0.9, pan: 0, mute: false, solo: false, wave: 'sine', rel: 0.2, octave: 4,
-              clips: {} // { [regionId]: { id, name, startBar, durationSec, gain, isLocal: true } }
+              vol: 0.9, pan: 0, mute: false, solo: false, wave: 'sine', rel: 0.2, octave: 4, vibrato: 0,
+              clips: {}
             }
           ],
-          chat: [{ author: 'System', text: `${roomId.toUpperCase()} Studio を開きました。`, ts: nowTime() }]
+          chat: [{ author: 'System', text: `${roomId.toUpperCase()} 8-bit Chiptune Studio を開きました。`, ts: nowTime() }]
         };
       }
 
@@ -808,7 +833,8 @@
             mute: !!t.mute,
             solo: !!t.solo,
             wave: t.wave || 'triangle',
-            rel: typeof t.rel === 'number' ? t.rel : 0.3,
+            rel: typeof t.rel === 'number' ? t.rel : 0.22,
+            vibrato: typeof t.vibrato === 'number' ? t.vibrato : 0,
             octave: typeof t.octave === 'number' ? t.octave : (t.type === 'bass' ? 2 : 4),
             clips: (t.clips && typeof t.clips === 'object') ? t.clips : {}
           })),
@@ -957,9 +983,78 @@
         }
       }
 
-      // ---- Audio Engine ----
+      // ---- Authentic Chiptune PeriodicWave & Bitcrusher Engine ----
       let audioCtx = null, noiseBuffer = null, analyser = null, masterGraph = null;
       const liveAudioSources = [];
+      const waveCache = new WeakMap();
+
+      function makePulseWave(ctx, duty) {
+        const harmonics = 32;
+        const real = new Float32Array(harmonics);
+        const imag = new Float32Array(harmonics);
+        for (let n = 1; n < harmonics; n++) {
+          imag[n] = (2 / (n * Math.PI)) * (1 - Math.cos(2 * Math.PI * n * duty));
+          real[n] = (2 / (n * Math.PI)) * Math.sin(2 * Math.PI * n * duty);
+        }
+        return ctx.createPeriodicWave(real, imag);
+      }
+
+      function makeNesTriangleWave(ctx) {
+        const harmonics = 24;
+        const real = new Float32Array(harmonics);
+        const imag = new Float32Array(harmonics);
+        for (let n = 1; n < harmonics; n += 2) {
+          const sign = ((n - 1) / 2) % 2 === 0 ? 1 : -1;
+          imag[n] = sign * (8 / (Math.PI * Math.PI * n * n));
+        }
+        return ctx.createPeriodicWave(real, imag);
+      }
+
+      function applyOscWave(ctx, osc, waveName) {
+        if (!waveCache.has(ctx)) {
+          waveCache.set(ctx, {
+            pulse25: makePulseWave(ctx, 0.25),
+            pulse12: makePulseWave(ctx, 0.125),
+            nes_tri: makeNesTriangleWave(ctx)
+          });
+        }
+        const cache = waveCache.get(ctx);
+        if (waveName === 'pulse25') osc.setPeriodicWave(cache.pulse25);
+        else if (waveName === 'pulse12') osc.setPeriodicWave(cache.pulse12);
+        else if (waveName === 'nes_tri') osc.setPeriodicWave(cache.nes_tri);
+        else osc.type = waveName || 'square';
+      }
+
+      function makeCrushCurve(amount) {
+        const samples = 1024;
+        const curve = new Float32Array(samples);
+        if (!amount || amount <= 0.01) {
+          for (let i = 0; i < samples; i++) curve[i] = (i * 2) / samples - 1;
+          return curve;
+        }
+        const steps = Math.max(4, Math.round(64 * (1 - amount * 0.92)));
+        for (let i = 0; i < samples; i++) {
+          const x = (i * 2) / samples - 1;
+          curve[i] = Math.round(x * steps) / steps;
+        }
+        return curve;
+      }
+
+      function makeChipNoiseBuffer(ctx) {
+        const len = Math.floor(ctx.sampleRate * 0.6);
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        let lfsr = 0x7fff, hold = 0;
+        for (let i = 0; i < len; i++) {
+          if (i % 4 === 0) {
+            const bit = ((lfsr >> 0) ^ (lfsr >> 1)) & 1;
+            lfsr = (lfsr >> 1) | (bit << 14);
+            hold = (lfsr & 1) ? 0.85 : -0.85;
+          }
+          d[i] = hold;
+        }
+        return buf;
+      }
 
       function createIR(ctx, sec = 1.5, decay = 2.6) {
         const len = Math.floor(ctx.sampleRate * sec);
@@ -991,9 +1086,12 @@
         conv.buffer = createIR(ctx);
         const revMix = ctx.createGain(); revMix.gain.value = m.revMix;
 
+        const crusher = ctx.createWaveShaper();
+        crusher.curve = makeCrushCurve(m.crush || 0);
         const out = ctx.createGain(); out.gain.value = m.vol;
 
-        input.connect(filter);
+        input.connect(crusher);
+        crusher.connect(filter);
         filter.connect(comp);
         comp.connect(out);
 
@@ -1003,7 +1101,7 @@
         comp.connect(conv); conv.connect(revMix); revMix.connect(out);
         out.connect(dest);
 
-        return { input, filter, comp, delay, dlyFb, dlyMix, revMix, out };
+        return { input, crusher, filter, comp, delay, dlyFb, dlyMix, revMix, out };
       }
 
       function ensureAudio() {
@@ -1014,10 +1112,7 @@
           analyser.fftSize = 64;
           analyser.connect(audioCtx.destination);
           masterGraph = buildMasterGraph(audioCtx, analyser, R().master, R().bpm);
-          const len = audioCtx.sampleRate * 0.5;
-          noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-          const d = noiseBuffer.getChannelData(0);
-          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          noiseBuffer = makeChipNoiseBuffer(audioCtx);
           drawViz();
         }
         if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -1026,6 +1121,7 @@
       function updateMasterGraph() {
         if (!masterGraph || !audioCtx) return;
         const m = R().master;
+        if (masterGraph.crusher) masterGraph.crusher.curve = makeCrushCurve(m.crush || 0);
         masterGraph.filter.frequency.value = m.fltFreq;
         masterGraph.filter.Q.value = m.fltQ;
         masterGraph.comp.threshold.value = m.compOn ? -18 : 0;
@@ -1050,9 +1146,10 @@
       function playDrum(ctx, bus, nBuf, part, time) {
         if (part === 'kick') {
           const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = 'sine'; o.frequency.setValueAtTime(145, time); o.frequency.exponentialRampToValueAtTime(42, time + 0.13);
-          g.gain.setValueAtTime(0.92, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.24);
-          o.connect(g); g.connect(bus); o.start(time); o.stop(time + 0.25);
+          applyOscWave(ctx, o, 'nes_tri');
+          o.frequency.setValueAtTime(220, time); o.frequency.exponentialRampToValueAtTime(44, time + 0.11);
+          g.gain.setValueAtTime(0.95, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.15);
+          o.connect(g); g.connect(bus); o.start(time); o.stop(time + 0.16);
         } else if (part === 'snare') {
           const n = ctx.createBufferSource(); n.buffer = nBuf;
           const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1900, time);
@@ -1089,34 +1186,65 @@
       }
 
       function playSynthNote(ctx, bus, track, midi, time, durSec) {
-        const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-        o.type = track.type === 'bass' ? 'sawtooth' : (track.wave || 'triangle');
-        o.frequency.setValueAtTime(midiToFreq(midi), time);
-        f.type = 'lowpass';
-        f.frequency.setValueAtTime(track.type === 'bass' ? 480 : 2500, time);
-        f.frequency.exponentialRampToValueAtTime(track.type === 'bass' ? 140 : 620, time + durSec);
-        const rel = Math.max(0.06, Math.min(2.0, durSec + (track.rel || 0.15) * 0.4));
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        const wave = track.type === 'bass' ? (track.wave || 'nes_tri') : (track.wave || 'pulse25');
+        applyOscWave(ctx, o, wave);
+        const baseFreq = midiToFreq(midi);
+        o.frequency.setValueAtTime(baseFreq, time);
+
+        const vib = track.vibrato || 0;
+        let lfo = null;
+        if (vib > 0 && durSec >= 0.14) {
+          lfo = ctx.createOscillator();
+          const lg = ctx.createGain();
+          lfo.frequency.setValueAtTime(6.2, time);
+          lg.gain.setValueAtTime(baseFreq * 0.003 * vib, time);
+          lfo.connect(lg); lg.connect(o.frequency);
+          lfo.start(time);
+        }
+
+        const rel = Math.max(0.05, Math.min(1.6, durSec + (track.rel || 0.12) * 0.28));
+        const peak = wave === 'nes_tri' ? 0.42 : (wave === 'pulse12' ? 0.22 : 0.20);
         g.gain.setValueAtTime(0.001, time);
-        g.gain.linearRampToValueAtTime(track.type === 'bass' ? 0.32 : 0.24, time + 0.01);
+        g.gain.linearRampToValueAtTime(track.type === 'bass' ? peak * 1.25 : peak, time + 0.005);
+        g.gain.setValueAtTime(track.type === 'bass' ? peak * 1.1 : peak * 0.85, time + Math.min(rel * 0.65, durSec * 0.85));
         g.gain.exponentialRampToValueAtTime(0.001, time + rel);
-        o.connect(f); f.connect(g); g.connect(bus);
+        o.connect(g); g.connect(bus);
         o.start(time); o.stop(time + rel + 0.02);
+        if (lfo) lfo.stop(time + rel + 0.02);
       }
 
       function playChord(ctx, bus, track, sym, time, durSec) {
         const freqs = getChordFreqs(sym);
         if (!freqs.length) return;
-        const per = 0.16 / Math.sqrt(freqs.length);
-        freqs.forEach((freq, i) => {
-          const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-          o.type = track.wave === 'square' ? 'triangle' : (track.wave || 'triangle');
-          o.frequency.setValueAtTime(freq, time + i * 0.008);
-          f.type = 'lowpass'; f.frequency.setValueAtTime(1900, time); f.frequency.exponentialRampToValueAtTime(520, time + durSec);
-          g.gain.setValueAtTime(0.001, time + i * 0.008);
-          g.gain.linearRampToValueAtTime(per, time + i * 0.008 + 0.02);
+        const mode = (R().master && R().master.chordMode) || 'arp';
+        const wave = track.wave || 'pulse12';
+        if (mode === 'arp') {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          applyOscWave(ctx, o, wave);
+          const tick = 0.048;
+          const totalTicks = Math.max(1, Math.floor(durSec / tick));
+          for (let i = 0; i < totalTicks; i++) {
+            o.frequency.setValueAtTime(freqs[i % freqs.length], time + i * tick);
+          }
+          g.gain.setValueAtTime(0.001, time);
+          g.gain.linearRampToValueAtTime(0.18, time + 0.005);
+          g.gain.setValueAtTime(0.15, time + Math.max(0.02, durSec - 0.04));
           g.gain.exponentialRampToValueAtTime(0.001, time + durSec);
-          o.connect(f); f.connect(g); g.connect(bus);
-          o.start(time + i * 0.008); o.stop(time + durSec + 0.03);
+          o.connect(g); g.connect(bus);
+          o.start(time); o.stop(time + durSec + 0.02);
+          return;
+        }
+        const per = 0.14 / Math.sqrt(freqs.length);
+        freqs.forEach((freq, i) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          applyOscWave(ctx, o, wave);
+          o.frequency.setValueAtTime(freq, time + i * 0.006);
+          g.gain.setValueAtTime(0.001, time + i * 0.006);
+          g.gain.linearRampToValueAtTime(per, time + i * 0.006 + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.001, time + durSec);
+          o.connect(g); g.connect(bus);
+          o.start(time + i * 0.006); o.stop(time + durSec + 0.03);
         });
       }
 
@@ -1738,15 +1866,18 @@
             <div class="ch-name" title="${escapeHtml(tr.name)}">${escapeHtml(tr.name)}</div>
             <div class="ch-field"><label>Vol <strong data-v="vol">${Math.round(tr.vol * 100)}%</strong></label><input type="range" min="0" max="150" value="${Math.round(tr.vol * 100)}" data-k="vol" /></div>
             <div class="ch-field"><label>Pan <strong data-v="pan">${panStr(tr.pan)}</strong></label><input type="range" min="-100" max="100" value="${Math.round(tr.pan * 100)}" data-k="pan" /></div>
-            ${(tr.type === 'synth' || tr.type === 'chord') ? `
-              <div class="ch-field"><label>波形</label>
+            ${(tr.type === 'synth' || tr.type === 'chord' || tr.type === 'bass') ? `
+              <div class="ch-field"><label>音源波形</label>
                 <select data-k="wave">
-                  <option value="triangle" ${tr.wave === 'triangle' ? 'selected' : ''}>Tri</option>
+                  <option value="pulse25" ${tr.wave === 'pulse25' ? 'selected' : ''}>Pulse 25% (FC)</option>
+                  <option value="pulse12" ${tr.wave === 'pulse12' ? 'selected' : ''}>Pulse 12.5%</option>
+                  <option value="square" ${tr.wave === 'square' ? 'selected' : ''}>Square 50%</option>
+                  <option value="nes_tri" ${tr.wave === 'nes_tri' ? 'selected' : ''}>NES Triangle</option>
                   <option value="sawtooth" ${tr.wave === 'sawtooth' ? 'selected' : ''}>Saw</option>
-                  <option value="square" ${tr.wave === 'square' ? 'selected' : ''}>Sqr</option>
-                  <option value="sine" ${tr.wave === 'sine' ? 'selected' : ''}>Sin</option>
                 </select>
-              </div>` : ''}
+              </div>
+              ${tr.type === 'synth' ? `<div class="ch-field"><label>Vibrato <strong data-v="vib">${tr.vibrato || 0}</strong></label><input type="range" min="0" max="10" value="${tr.vibrato || 0}" data-k="vib" /></div>` : ''}
+            ` : ''}
             <div class="ch-btns">
               <button class="mini-btn ${tr.mute ? 'muted' : ''}" data-act="m">M</button>
               <button class="mini-btn ${tr.solo ? 'solo' : ''}" data-act="s">S</button>
@@ -1764,6 +1895,8 @@
           });
           const ws = st.querySelector('[data-k="wave"]');
           if (ws) ws.addEventListener('change', (e) => { tr.wave = e.target.value; pushRoomToCloud(); });
+          const vs = st.querySelector('[data-k="vib"]');
+          if (vs) vs.addEventListener('input', (e) => { tr.vibrato = Number(e.target.value); st.querySelector('[data-v="vib"]').textContent = e.target.value; pushRoomToCloud(); });
           st.querySelector('[data-act="m"]').addEventListener('click', () => { tr.mute = !tr.mute; renderTimeline(); renderConsole(); pushRoomToCloud(); });
           st.querySelector('[data-act="s"]').addEventListener('click', () => { tr.solo = !tr.solo; renderTimeline(); renderConsole(); pushRoomToCloud(); });
           row.appendChild(st);
@@ -1776,12 +1909,14 @@
         ms.innerHTML = `
           <div class="ch-name">MASTER / FX</div>
           <div class="ch-field"><label>Master Vol <strong>${Math.round(m.vol * 100)}%</strong></label><input type="range" min="0" max="120" value="${Math.round(m.vol * 100)}" id="mVol" /></div>
+          <div class="ch-field"><label>8-bit Crush <strong>${Math.round((m.crush || 0) * 100)}%</strong></label><input type="range" min="0" max="100" value="${Math.round((m.crush || 0) * 100)}" id="mCrush" /></div>
           <div class="ch-field"><label>Filter Cutoff <strong>${Math.round(m.fltFreq)}Hz</strong></label><input type="range" min="250" max="16000" value="${Math.round(m.fltFreq)}" id="mFlt" /></div>
           <div class="ch-field"><label>Delay Mix <strong>${Math.round(m.dlyMix * 100)}%</strong></label><input type="range" min="0" max="75" value="${Math.round(m.dlyMix * 100)}" id="mDly" /></div>
           <div class="ch-field"><label>Reverb Mix <strong>${Math.round(m.revMix * 100)}%</strong></label><input type="range" min="0" max="80" value="${Math.round(m.revMix * 100)}" id="mRev" /></div>
           <button class="btn btn-sm ${m.compOn ? 'btn-active' : ''}" id="mComp">Compressor: ${m.compOn ? 'ON' : 'OFF'}</button>
         `;
         ms.querySelector('#mVol').addEventListener('input', e => { m.vol = Number(e.target.value) / 100; e.target.previousElementSibling.querySelector('strong').textContent = `${e.target.value}%`; updateMasterGraph(); pushRoomToCloud(); });
+        ms.querySelector('#mCrush').addEventListener('input', e => { m.crush = Number(e.target.value) / 100; e.target.previousElementSibling.querySelector('strong').textContent = `${e.target.value}%`; updateMasterGraph(); pushRoomToCloud(); });
         ms.querySelector('#mFlt').addEventListener('input', e => { m.fltFreq = Number(e.target.value); e.target.previousElementSibling.querySelector('strong').textContent = `${e.target.value}Hz`; updateMasterGraph(); pushRoomToCloud(); });
         ms.querySelector('#mDly').addEventListener('input', e => { m.dlyMix = Number(e.target.value) / 100; e.target.previousElementSibling.querySelector('strong').textContent = `${e.target.value}%`; updateMasterGraph(); pushRoomToCloud(); });
         ms.querySelector('#mRev').addEventListener('input', e => { m.revMix = Number(e.target.value) / 100; e.target.previousElementSibling.querySelector('strong').textContent = `${e.target.value}%`; updateMasterGraph(); pushRoomToCloud(); });
@@ -1810,8 +1945,49 @@
         SYNTH_PADS.forEach(p => {
           const b = document.createElement('button'); b.className = 'jam-pad'; b.dataset.key = p.k;
           b.innerHTML = `${p.l}<small>${p.k.toUpperCase()}</small>`;
-          b.addEventListener('pointerdown', () => { ensureAudio(); playSynthNote(audioCtx, masterGraph.input, { type:'synth', wave:'triangle', rel:0.35 }, p.m, audioCtx.currentTime, 0.35); flashPad(b); });
+          b.addEventListener('pointerdown', () => { ensureAudio(); playSynthNote(audioCtx, masterGraph.input, { type:'synth', wave:'pulse25', rel:0.22, vibrato:3 }, p.m, audioCtx.currentTime, 0.28); flashPad(b); });
           sg.appendChild(b);
+        });
+      }
+      function playSfx(kind) {
+        ensureAudio();
+        const t = audioCtx.currentTime;
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.connect(g); g.connect(masterGraph.input);
+        if (kind === 'coin') {
+          applyOscWave(audioCtx, o, 'pulse25');
+          o.frequency.setValueAtTime(987.77, t); o.frequency.setValueAtTime(1318.51, t + 0.065);
+          g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+          o.start(t); o.stop(t + 0.29);
+        } else if (kind === 'jump') {
+          applyOscWave(audioCtx, o, 'pulse25');
+          o.frequency.setValueAtTime(280, t); o.frequency.exponentialRampToValueAtTime(760, t + 0.14);
+          g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          o.start(t); o.stop(t + 0.17);
+        } else if (kind === 'laser') {
+          applyOscWave(audioCtx, o, 'square');
+          o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.14);
+          g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          o.start(t); o.stop(t + 0.17);
+        } else if (kind === '1up') {
+          applyOscWave(audioCtx, o, 'pulse12');
+          [659, 784, 1318, 1046, 1174, 1568].forEach((f, i) => o.frequency.setValueAtTime(f, t + i * 0.06));
+          g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+          o.start(t); o.stop(t + 0.46);
+        }
+      }
+      const SFX_PADS = [
+        { id:'coin', l:'Coin 💰' }, { id:'jump', l:'Jump ⬆' },
+        { id:'laser', l:'Laser ⚡' }, { id:'1up', l:'1UP ★' }
+      ];
+      function renderSfxPads() {
+        const sfx = document.getElementById('sfxPadGrid'); if (!sfx) return;
+        sfx.innerHTML = '';
+        SFX_PADS.forEach(p => {
+          const b = document.createElement('button');
+          b.className = 'jam-pad'; b.style.borderColor = 'rgba(52,211,153,0.4)'; b.textContent = p.l;
+          b.addEventListener('pointerdown', () => { playSfx(p.id); flashPad(b); });
+          sfx.appendChild(b);
         });
       }
       function flashPad(el) { el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 130); }
@@ -1832,8 +2008,7 @@
         const sr = 44100;
         const off = new OfflineAudioContext(2, Math.ceil(dur * sr), sr);
         const mg = buildMasterGraph(off, off.destination, r.master, r.bpm);
-        const nBuf = off.createBuffer(1, sr * 0.5, sr);
-        const nd = nBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+        const nBuf = makeChipNoiseBuffer(off);
         const anySolo = r.tracks.some(t => t.solo);
         const stepDur = 60 / r.bpm / 4;
 
@@ -1905,6 +2080,7 @@
         renderEditor();
         renderConsole();
         renderChat();
+        if (document.getElementById('chMode')) document.getElementById('chMode').value = (R().master && R().master.chordMode) || 'arp';
         updateUndoUI();
         updateMasterGraph();
       }
@@ -1958,7 +2134,7 @@
           name: `${labels[type]} ${R().tracks.filter(x => x.type === type).length + 1}`,
           type, color: TRACK_COLORS[type],
           vol: 0.85, pan: 0, mute: false, solo: false,
-          wave: type === 'bass' ? 'sawtooth' : 'triangle', rel: 0.3,
+          wave: type === 'bass' ? 'nes_tri' : (type === 'chord' ? 'pulse12' : 'pulse25'), rel: 0.22, vibrato: type === 'synth' ? 3 : 0,
           octave: type === 'bass' ? 2 : 4, clips: {}
         };
         R().tracks.push(tr);
@@ -2114,11 +2290,21 @@
         const dp = DRUM_PADS.find(p => p.k === k);
         if (dp) { ensureAudio(); playDrum(audioCtx, masterGraph.input, noiseBuffer, dp.id, audioCtx.currentTime); flashPad(document.querySelector(`.jam-pad[data-key="${k}"]`)); }
         const sp = SYNTH_PADS.find(p => p.k === k);
-        if (sp) { ensureAudio(); playSynthNote(audioCtx, masterGraph.input, { type:'synth', wave:'triangle', rel:0.35 }, sp.m, audioCtx.currentTime, 0.35); flashPad(document.querySelector(`.jam-pad[data-key="${k}"]`)); }
+        if (sp) { ensureAudio(); playSynthNote(audioCtx, masterGraph.input, { type:'synth', wave:'pulse25', rel:0.22, vibrato:3 }, sp.m, audioCtx.currentTime, 0.28); flashPad(document.querySelector(`.jam-pad[data-key="${k}"]`)); }
       });
+
+      const chModeEl = document.getElementById('chMode');
+      if (chModeEl) {
+        chModeEl.addEventListener('change', e => {
+          R().master.chordMode = e.target.value;
+          pushRoomToCloud();
+          showToast(e.target.value === 'arp' ? '高速アルペジオ(8-bit)に切替' : '同時和音に切替');
+        });
+      }
 
       // Init
       renderPads();
+      renderSfxPads();
       syncAll();
       connectRoom(ui.currentRoom);
     })();
