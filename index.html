@@ -436,7 +436,9 @@
       z-index: 8;
       font-size: 9.5px;
       color: var(--muted);
+      cursor: pointer;
     }
+    .s1-ruler:hover { background: #1e2533; }
     .s1-ruler div {
       display: flex;
       align-items: center;
@@ -529,20 +531,25 @@
       align-items: center;
       justify-content: center;
     }
+    .s1-vel-scroll {
+      overflow: hidden;
+      position: relative;
+      height: 100%;
+    }
     .s1-vel-lane {
       position: relative;
       display: grid;
       grid-template-columns: repeat(16, 1fr);
+      height: 100%;
     }
     .s1-vel-lane .vcell { border-right: 1px solid #171c28; }
     .s1-vel-bar {
       position: absolute;
       bottom: 0;
-      width: 10px;
+      width: 8px;
       background: linear-gradient(180deg, #22d3ee, #3b82f6);
       border-radius: 2px 2px 0 0;
       cursor: ns-resize;
-      transform: translateX(-50%);
       border: 1px solid rgba(255,255,255,0.3);
     }
     .s1-vel-bar.selected { background: linear-gradient(180deg, #fde047, #f59e0b); }
@@ -714,7 +721,9 @@
           <div class="editor-bar">
             <div class="topbar-group">
               <strong id="edTitle" style="font-size:12px;">トラックを選択してください</strong>
-              <select id="edNoteLen" title="音の長さ">
+              <select id="edNoteLen" title="音の長さ / グリッド精度">
+                <option value="0.25">64分音符</option>
+                <option value="0.5">32分音符</option>
                 <option value="1">16分音符</option>
                 <option value="2">8分音符</option>
                 <option value="4" selected>4分音符</option>
@@ -723,11 +732,25 @@
               </select>
               <button class="btn btn-sm" id="edOctDownBtn">オクターブ -</button>
               <button class="btn btn-sm" id="edOctUpBtn">オクターブ +</button>
+              <select id="edKeyRoot" title="ランダム配置のキー">
+                <option value="C">C</option><option value="C#">C#</option><option value="D">D</option>
+                <option value="Eb">Eb</option><option value="E">E</option><option value="F">F</option>
+                <option value="F#">F#</option><option value="G">G</option><option value="Ab">Ab</option>
+                <option value="A">A</option><option value="Bb">Bb</option><option value="B">B</option>
+              </select>
+              <select id="edKeyScale" title="スケール">
+                <option value="major">Major</option>
+                <option value="minor">Minor</option>
+                <option value="penta">Penta</option>
+                <option value="min_penta">m-Penta</option>
+                <option value="dorian">Dorian</option>
+                <option value="phrygian">Phrygian</option>
+              </select>
               <button class="btn btn-sm" id="edRandomBtn">ランダム</button>
               <button class="btn btn-sm btn-danger" id="edClearBtn">クリア</button>
             </div>
             <div class="topbar-group">
-              <span style="font-size:11px; color:var(--muted);" id="edHint">ドレミファソラシド＋半音すべて打ち込み可能</span>
+              <span style="font-size:11px; color:var(--muted);" id="edHint">C5など音名で表示 / 64分音符対応</span>
             </div>
           </div>
           <div id="chordEditorWrap" style="display:none; flex-direction:column; gap:7px;">
@@ -896,10 +919,18 @@
       const QUICK_CHORDS = ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'G7', 'FM7'];
 
       function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+      const KEY_SCALES = {
+        major: [0, 2, 4, 5, 7, 9, 11],
+        minor: [0, 2, 3, 5, 7, 8, 10],
+        penta: [0, 2, 4, 7, 9],
+        min_penta: [0, 3, 5, 7, 10],
+        dorian: [0, 2, 3, 5, 7, 9, 10],
+        phrygian: [0, 1, 3, 5, 7, 8, 10],
+      };
       function midiLabel(m) {
         const semi = ((m % 12) + 12) % 12;
         const oct = Math.floor(m / 12) - 1;
-        return `${DOREMI[semi]} ${NOTE_NAMES[semi]}${oct}`;
+        return `${NOTE_NAMES[semi]}${oct}`;
       }
       function getChordFreqs(sym) {
         if (!sym) return [];
@@ -1542,7 +1573,9 @@
             const clip = tr.clips && tr.clips[bar];
             if (clip && Array.isArray(clip.notes)) {
               clip.notes.forEach(n => {
-                if (n.step === step) playSynthNote(audioCtx, bus, tr, n.pitch, time, (n.len || 2) * stepDur, n.vel ?? 0.85);
+                if (n.step >= step && n.step < step + 1) {
+                  playSynthNote(audioCtx, bus, tr, n.pitch, time + (n.step - step) * stepDur, (n.len || 2) * stepDur, n.vel ?? 0.85);
+                }
               });
             }
           } else if (tr.type === 'chord' && step % 4 === 0) {
@@ -1962,6 +1995,9 @@
         document.getElementById('edNoteLen').style.display = isNote ? 'inline-block' : 'none';
         document.getElementById('edOctDownBtn').style.display = isNote ? 'inline-flex' : 'none';
         document.getElementById('edOctUpBtn').style.display = isNote ? 'inline-flex' : 'none';
+        const krEl = document.getElementById('edKeyRoot'), ksEl = document.getElementById('edKeyScale');
+        if (krEl) { krEl.style.display = isNote ? 'inline-block' : 'none'; krEl.value = (R().master && R().master.keyRoot) || 'C'; }
+        if (ksEl) { ksEl.style.display = isNote ? 'inline-block' : 'none'; ksEl.value = (R().master && R().master.keyScale) || 'major'; }
 
         const oldS1 = document.getElementById('s1PrHost');
         if (oldS1) oldS1.style.display = 'none';
@@ -2049,10 +2085,14 @@
           const savedDockTop = dockBody ? dockBody.scrollTop : null;
           s1Host.innerHTML = '';
 
+          const gridLen = Number(document.getElementById('edNoteLen').value) || 2;
+          const snap = Math.min(1, gridLen); // 0.25 (64th), 0.5 (32nd), or 1 (16th)
+          const prInnerMinW = snap === 0.25 ? 1680 : (snap === 0.5 ? 1140 : 740);
           const prMain = document.createElement('div');
           prMain.className = 's1-pr-main';
           const prInner = document.createElement('div');
           prInner.className = 's1-pr-inner';
+          prInner.style.minWidth = `${prInnerMinW}px`;
 
           // Left Piano Keys
           const keysCol = document.createElement('div');
@@ -2087,6 +2127,29 @@
             d.textContent = s % 4 === 0 ? `${Math.floor(s / 4) + 1}.1` : `${(s % 4) + 1}`;
             ruler.appendChild(d);
           }
+          // Interactive piano roll ruler: click/drag to seek playhead
+          const seekFromRuler = (ev) => {
+            const rr = ruler.getBoundingClientRect();
+            const rawStep = Math.max(0, Math.min(STEPS - snap, ((ev.clientX - rr.left) / rr.width) * STEPS));
+            const st = Math.max(0, Math.min(STEPS - 1, Math.floor(rawStep)));
+            ui.playPosBar = ui.selectedBar;
+            ui.playPosStep = st;
+            if (ui.isPlaying) { sBar = ui.selectedBar; sStep = st; stopAllAudioRegions(); }
+            updatePlayheadUI();
+            highlightEditorStep(st);
+          };
+          ruler.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            e.preventDefault(); e.stopPropagation();
+            seekFromRuler(e);
+            const onMove = (ev) => seekFromRuler(ev);
+            const onUp = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          });
           area.appendChild(ruler);
 
           const canvas = document.createElement('div');
@@ -2108,21 +2171,27 @@
           const ph = document.createElement('div');
           ph.id = 's1Playhead';
           ph.className = 's1-playhead';
+          if (ui.playPosBar === ui.selectedBar) {
+            ph.style.display = 'block';
+            ph.style.left = `${(ui.playPosStep / STEPS) * 100}%`;
+          }
           canvas.appendChild(ph);
 
-          // Draw Note on Empty Canvas Drag (Studio One Draw feel)
+          const snapStep = (val) => Math.round(val / snap) * snap;
+
+          // Draw Note on Empty Canvas Drag (Studio One Draw feel, down to 64th note)
           canvas.addEventListener('pointerdown', (e) => {
             if (e.target.closest('.s1-note') || e.button !== 0) return;
             ensureAudio();
             const rect = canvas.getBoundingClientRect();
             const stepW = rect.width / STEPS;
-            const startStep = Math.max(0, Math.min(STEPS - 1, Math.floor((e.clientX - rect.left) / stepW)));
+            const startStep = Math.max(0, Math.min(STEPS - snap, Math.floor((e.clientX - rect.left) / (stepW * snap)) * snap));
             const rowIdx = Math.max(0, Math.min(totalRows - 1, Math.floor((e.clientY - rect.top) / ROW_H)));
             const pitch = top - rowIdx;
-            const defaultLen = Math.max(1, Math.min(STEPS - startStep, Number(document.getElementById('edNoteLen').value) || 2));
+            const defaultLen = Math.max(0.25, Math.min(STEPS - startStep, gridLen));
 
             pushUndo();
-            const newNote = { pitch, step: startStep, len: 1, vel: 0.85 };
+            const newNote = { pitch, step: startStep, len: snap, vel: 0.85 };
             clip.notes.push(newNote);
             ui.selectedNotes.clear();
             ui.selectedNotes.add(newNote);
@@ -2132,17 +2201,18 @@
             const ghost = document.createElement('div');
             ghost.className = 's1-note selected' + (tr.type === 'bass' ? ' bass' : '');
             ghost.style.top = `${rowIdx * ROW_H + 1}px`;
-            ghost.style.left = `calc(${(startStep / STEPS) * 100}% + 1px)`;
-            ghost.style.width = `calc(${(1 / STEPS) * 100}% - 2px)`;
+            ghost.style.left = `${(startStep / STEPS) * 100}%`;
+            ghost.style.width = `${(snap / STEPS) * 100}%`;
             canvas.appendChild(ghost);
 
             let dragged = false;
             const onMove = (ev) => {
-              const curStep = Math.max(startStep, Math.min(STEPS - 1, Math.floor((ev.clientX - rect.left) / stepW)));
-              const len = Math.max(1, curStep - startStep + 1);
-              if (len > 1) dragged = true;
+              const curRaw = (ev.clientX - rect.left) / stepW;
+              const curStep = Math.max(startStep, Math.min(STEPS - snap, Math.floor(curRaw / snap) * snap));
+              const len = Math.max(snap, curStep - startStep + snap);
+              if (len > snap) dragged = true;
               newNote.len = len;
-              ghost.style.width = `calc(${(len / STEPS) * 100}% - 2px)`;
+              ghost.style.width = `${(len / STEPS) * 100}%`;
             };
             const onUp = () => {
               window.removeEventListener('pointermove', onMove);
@@ -2157,7 +2227,7 @@
           // Render Notes with Move (X/Y), Left/Right Resize, Double-click/Right-click Delete
           clip.notes.forEach(note => {
             if (note.pitch < base || note.pitch > top) return;
-            const nLen = Math.max(1, Math.min(STEPS - note.step, note.len || 2));
+            const nLen = Math.max(0.25, Math.min(STEPS - note.step, note.len || 2));
             note.len = nLen;
             if (typeof note.vel !== 'number') note.vel = 0.85;
             const rIdx = top - note.pitch;
@@ -2165,11 +2235,11 @@
             const el = document.createElement('div');
             el.className = 's1-note' + (tr.type === 'bass' ? ' bass' : '') + (ui.selectedNotes.has(note) ? ' selected' : '');
             el.style.top = `${rIdx * ROW_H + 1}px`;
-            el.style.left = `calc(${(note.step / STEPS) * 100}% + 1px)`;
-            el.style.width = `calc(${(nLen / STEPS) * 100}% - 2px)`;
+            el.style.left = `${(note.step / STEPS) * 100}%`;
+            el.style.width = `max(4px, ${(nLen / STEPS) * 100}%)`;
             el.style.opacity = String(0.45 + 0.55 * note.vel);
             el.title = `${midiLabel(note.pitch)} (${nLen}step) — ドラッグで移動 / 両端で長さ調整 / ダブルクリック・右クリックで削除`;
-            el.innerHTML = `<div class="s1-note-handle left"></div><span class="s1-note-txt">${midiLabel(note.pitch).split(' ')[0]}</span><div class="s1-note-handle right"></div>`;
+            el.innerHTML = `<div class="s1-note-handle left"></div><span class="s1-note-txt">${midiLabel(note.pitch)}</span><div class="s1-note-handle right"></div>`;
 
             // Right-click or Double-click deletes
             el.addEventListener('contextmenu', (e) => {
@@ -2206,12 +2276,12 @@
                 const dy = ev.clientY - startY;
                 if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
                   if (!moved) { pushUndo(); moved = true; }
-                  const ns = Math.max(0, Math.min(STEPS - note.len, origStep + Math.round(dx / stepW)));
+                  const ns = Math.max(0, Math.min(STEPS - note.len, snapStep(origStep + dx / stepW)));
                   const np = Math.max(base, Math.min(top, origPitch - Math.round(dy / ROW_H)));
                   note.step = ns; note.pitch = np;
-                  el.style.left = `calc(${(ns / STEPS) * 100}% + 1px)`;
+                  el.style.left = `${(ns / STEPS) * 100}%`;
                   el.style.top = `${(top - np) * ROW_H + 1}px`;
-                  el.querySelector('.s1-note-txt').textContent = midiLabel(np).split(' ')[0];
+                  el.querySelector('.s1-note-txt').textContent = midiLabel(np);
                   if (np !== lastPitch) {
                     lastPitch = np;
                     ensureAudio();
@@ -2235,9 +2305,9 @@
               const startX = e.clientX, origLen = note.len;
               const stepW = canvas.getBoundingClientRect().width / STEPS;
               const onMove = (ev) => {
-                const nl = Math.max(1, Math.min(STEPS - note.step, origLen + Math.round((ev.clientX - startX) / stepW)));
+                const nl = Math.max(0.25, Math.min(STEPS - note.step, snapStep(origLen + (ev.clientX - startX) / stepW)));
                 note.len = nl;
-                el.style.width = `calc(${(nl / STEPS) * 100}% - 2px)`;
+                el.style.width = `max(4px, ${(nl / STEPS) * 100}%)`;
               };
               const onUp = () => {
                 window.removeEventListener('pointermove', onMove);
@@ -2254,10 +2324,10 @@
               const startX = e.clientX, origStep = note.step, origEnd = note.step + note.len;
               const stepW = canvas.getBoundingClientRect().width / STEPS;
               const onMove = (ev) => {
-                const ns = Math.max(0, Math.min(origEnd - 1, origStep + Math.round((ev.clientX - startX) / stepW)));
-                note.step = ns; note.len = origEnd - ns;
-                el.style.left = `calc(${(note.step / STEPS) * 100}% + 1px)`;
-                el.style.width = `calc(${(note.len / STEPS) * 100}% - 2px)`;
+                const ns = Math.max(0, Math.min(origEnd - 0.25, snapStep(origStep + (ev.clientX - startX) / stepW)));
+                note.step = ns; note.len = Math.max(0.25, origEnd - ns);
+                el.style.left = `${(note.step / STEPS) * 100}%`;
+                el.style.width = `max(4px, ${(note.len / STEPS) * 100}%)`;
               };
               const onUp = () => {
                 window.removeEventListener('pointermove', onMove);
@@ -2276,19 +2346,22 @@
           prMain.appendChild(prInner);
           s1Host.appendChild(prMain);
 
-          // Velocity Lane
+          // Velocity Lane (left-aligned to note start & scroll-synced)
           const velWrap = document.createElement('div');
           velWrap.className = 's1-vel-wrap';
           velWrap.innerHTML = `<div class="s1-vel-lbl">ベロシティ</div>`;
+          const velScroll = document.createElement('div');
+          velScroll.className = 's1-vel-scroll';
           const velLane = document.createElement('div');
           velLane.className = 's1-vel-lane';
+          velLane.style.minWidth = `${Math.max(642, prInnerMinW - 98)}px`;
           for (let s = 0; s < STEPS; s++) {
             const vc = document.createElement('div'); vc.className = 'vcell'; velLane.appendChild(vc);
           }
           clip.notes.forEach(note => {
             const vb = document.createElement('div');
             vb.className = 's1-vel-bar' + (ui.selectedNotes.has(note) ? ' selected' : '');
-            vb.style.left = `${((note.step + 0.5) / STEPS) * 100}%`;
+            vb.style.left = `${(note.step / STEPS) * 100}%`;
             vb.style.height = `${Math.max(15, (note.vel ?? 0.85) * 100)}%`;
             vb.title = `強さ: ${Math.round((note.vel ?? 0.85) * 100)}% (上下ドラッグ)`;
             vb.addEventListener('pointerdown', (e) => {
@@ -2309,10 +2382,12 @@
             });
             velLane.appendChild(vb);
           });
-          velWrap.appendChild(velLane);
+          velScroll.appendChild(velLane);
+          velWrap.appendChild(velScroll);
           s1Host.appendChild(velWrap);
+          prMain.addEventListener('scroll', () => { velScroll.scrollLeft = prMain.scrollLeft; });
           if (savedMainTop !== null) prMain.scrollTop = savedMainTop;
-          if (savedMainLeft !== null) prMain.scrollLeft = savedMainLeft;
+          if (savedMainLeft !== null) { prMain.scrollLeft = savedMainLeft; velScroll.scrollLeft = savedMainLeft; }
           if (savedDockTop !== null && dockBody) dockBody.scrollTop = savedDockTop;
         }
       }
@@ -2422,8 +2497,8 @@
         { k:'c', id:'hihat', l:'Hi-Hat' }, { k:'v', id:'clap', l:'Clap' }
       ];
       const SYNTH_PADS = [
-        { k:'a', m:60, l:'ド C4' }, { k:'s', m:62, l:'レ D4' }, { k:'d', m:64, l:'ミ E4' }, { k:'f', m:65, l:'ファ F4' },
-        { k:'g', m:67, l:'ソ G4' }, { k:'h', m:69, l:'ラ A4' }, { k:'j', m:71, l:'シ B4' }, { k:'k', m:72, l:'ド C5' }
+        { k:'a', m:60, l:'C4' }, { k:'s', m:62, l:'D4' }, { k:'d', m:64, l:'E4' }, { k:'f', m:65, l:'F4' },
+        { k:'g', m:67, l:'G4' }, { k:'h', m:69, l:'A4' }, { k:'j', m:71, l:'B4' }, { k:'k', m:72, l:'C5' }
       ];
       function renderPads() {
         const dg = document.getElementById('drumPadGrid'), sg = document.getElementById('synthPadGrid');
@@ -2669,6 +2744,17 @@
         const tr = selTrack(); if (!tr || tr.octave >= 6) return;
         tr.octave++; renderEditor(); pushRoomToCloud();
       });
+      document.getElementById('edNoteLen').addEventListener('change', () => renderEditor());
+      document.getElementById('edKeyRoot').addEventListener('change', e => {
+        if (!R().master) R().master = {};
+        R().master.keyRoot = e.target.value;
+        pushRoomToCloud();
+      });
+      document.getElementById('edKeyScale').addEventListener('change', e => {
+        if (!R().master) R().master = {};
+        R().master.keyScale = e.target.value;
+        pushRoomToCloud();
+      });
       document.getElementById('edClearBtn').addEventListener('click', () => {
         const tr = selTrack(); if (!tr || tr.type === 'audio') return;
         pushUndo();
@@ -2689,13 +2775,27 @@
         } else if (tr.type === 'chord') {
           tr.clips[ui.selectedBar] = { slots: Array.from({ length: 4 }, () => QUICK_CHORDS[Math.floor(Math.random() * QUICK_CHORDS.length)]) };
         } else {
-          const major = [0, 2, 4, 5, 7, 9, 11, 12];
+          const keyRoot = document.getElementById('edKeyRoot').value || 'C';
+          const keyScale = document.getElementById('edKeyScale').value || 'major';
+          const rootSemi = NOTE_INDEX[keyRoot] ?? 0;
+          const ivs = KEY_SCALES[keyScale] || KEY_SCALES.major;
           const base = (tr.octave + 1) * 12;
+          const pool = [];
+          for (let m = base; m <= base + 24; m++) {
+            if (ivs.includes((((m - rootSemi) % 12) + 12) % 12)) pool.push(m);
+          }
+          const gridLen = Number(document.getElementById('edNoteLen').value) || 2;
+          const stepInc = Math.max(0.25, Math.min(4, gridLen));
           const notes = [];
-          for (let s = 0; s < STEPS; s += 2) {
-            if (Math.random() < 0.65) notes.push({ pitch: base + major[Math.floor(Math.random() * major.length)], step: s, len: 2 });
+          for (let s = 0; s < STEPS; s += stepInc) {
+            if (Math.random() < (stepInc < 1 ? 0.42 : 0.68)) {
+              const p = pool[Math.floor(Math.random() * pool.length)];
+              const len = Math.max(0.25, Math.min(STEPS - s, stepInc));
+              notes.push({ pitch: p, step: Number(s.toFixed(2)), len, vel: Number((0.65 + Math.random() * 0.35).toFixed(2)) });
+            }
           }
           tr.clips[ui.selectedBar] = { notes };
+          showToast(`${keyRoot} ${keyScale} で ${notes.length} ノート配置しました`);
         }
         renderTimeline(); renderEditor(); pushRoomToCloud();
       });
@@ -2835,8 +2935,9 @@
           renderEditor(); renderTimeline(); pushRoomToCloud();
         } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
           e.preventDefault(); pushUndo();
-          const delta = e.key === 'ArrowRight' ? 1 : -1;
-          ui.selectedNotes.forEach(n => { n.step = Math.max(0, Math.min(STEPS - n.len, n.step + delta)); });
+          const gLen = Math.min(1, Number(document.getElementById('edNoteLen').value) || 1);
+          const delta = (e.key === 'ArrowRight' ? 1 : -1) * gLen;
+          ui.selectedNotes.forEach(n => { n.step = Math.max(0, Math.min(STEPS - n.len, Number((n.step + delta).toFixed(2)))); });
           renderEditor(); renderTimeline(); pushRoomToCloud();
         }
       });
